@@ -107,3 +107,16 @@ export const IconChart = (p: IconProps) => (
     <rect x="17.5" y="13" width="2" height="4" rx=".5" />
   </Svg>
 );
+
+export const IconInfo = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 11v5.5M12 7.6v.1" />
+  </Svg>
+);
+
+export const IconSpark = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M12 3.5 13.8 9a1 1 0 0 0 .7.7L20 11.5l-5.5 1.8a1 1 0 0 0-.7.7L12 19.5 10.2 14a1 1 0 0 0-.7-.7L4 11.5 9.5 9.7a1 1 0 0 0 .7-.7z" />
+  </Svg>
+);

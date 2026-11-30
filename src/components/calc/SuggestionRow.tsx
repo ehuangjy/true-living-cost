@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { AREA_BY_ID } from '../../data/areas';
 import { PHOTOS } from '../../data/photos';
 import { suggest } from '../../engine/compare';
@@ -14,6 +14,7 @@ interface Props {
   comparedIds: string[];
   canAdd: boolean;
   onAdd: (areaId: string) => void;
+  icon?: ReactNode;
 }
 
 type Safety = 'safer' | 'similar' | 'any';
@@ -26,7 +27,7 @@ function safetyWord(i: number) {
 }
 
 /** "Places like yours that cost less": every preset area, filtered to a similar commute and safety level. */
-export function SuggestionRow({ current, hh, profile, comparedIds, canAdd, onAdd }: Props) {
+export function SuggestionRow({ current, hh, profile, comparedIds, canAdd, onAdd, icon }: Props) {
   const remote = hh.workHub === 'REMOTE';
   const curCommute = current.inputs.commuteMinutes;
   const curCrime = current.inputs.crimeIndex;
@@ -44,9 +45,12 @@ export function SuggestionRow({ current, hh, profile, comparedIds, canAdd, onAdd
   return (
     <section className="calc-section" aria-labelledby="sug-title">
       <div className="calc-section-head">
-        <div>
-          <h2 id="sug-title">Places like yours that cost less</h2>
-          <p className="section-sub">Every neighborhood we cover, priced for you with our estimates, with a similar commute and safety level.</p>
+        <div className="section-head-row">
+          {icon && <span className="section-icon" aria-hidden="true">{icon}</span>}
+          <div className="section-head-text">
+            <h2 id="sug-title">Places like yours that cost less</h2>
+            <p className="section-sub">Every neighborhood we cover, priced for you, with a similar commute and safety level.</p>
+          </div>
         </div>
         <div className="sug-filters">
           {!remote && (

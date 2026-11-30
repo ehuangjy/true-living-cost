@@ -74,13 +74,8 @@
 .bad { color: var(--bad); }
 
 /* Calculator additions tied to goals */
-.calc-goals { margin-top: 10px; font-size: 1rem; color: var(--ink-2); max-width: 70ch; }
 .personalize { margin-top: 12px; display: inline-block; font-size: 0.92rem; color: var(--ink-2); background: var(--brand-soft); padding: 8px 14px; border-radius: 10px; }
 .personalize .link-btn { padding: 0; }
-.goal-checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-.goal-checks li { display: flex; gap: 6px; font-size: 0.84rem; font-weight: 500; }
-.goal-checks li.ok { color: var(--good); }
-.goal-checks li.miss { color: var(--muted); }
 .check-list { display: flex; flex-direction: column; gap: 2px; }
 .check-list input { width: 18px; height: 18px; margin: 0; }
 .popover-note { font-size: 0.85rem; color: var(--ink-2); }

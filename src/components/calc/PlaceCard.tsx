@@ -4,7 +4,7 @@ import type { Comparison } from '../../engine/compare';
 import type { Household, ScenarioResult } from '../../engine/types';
 import type { GoalCheck } from '../../lib/profile';
 import { usd } from '../../lib/format';
-import { IconCar, IconHome, IconLandmark, IconTrain } from '../site/Icons';
+import { IconHome, IconLandmark, IconTrain } from '../site/Icons';
 
 interface Props {
   result: ScenarioResult;
@@ -19,15 +19,17 @@ interface Props {
   onRemove?: () => void;
 }
 
-const TAX_SHORT = { NYC: 'NYC income tax', NY: 'No city income tax', YONKERS: 'Yonkers surcharge', NJ: 'No NYC income tax' } as const;
+const GOAL_SHORT = { save: 'Savings', space: 'Space', commute: 'Commute', safety: 'Safety', explore: 'Explore' } as const;
+const CITY_TAX = { NYC: 'NYC', NY: 'None', YONKERS: 'Yonkers', NJ: 'None' } as const;
 
 export function PlaceCard({ result, comparison: c, hh, isBest, checks, sizeLabel, onEdit, onRemove }: Props) {
   const s = result.scenario;
   const area = AREA_BY_ID[s.areaId];
   const photo = PHOTOS[area.id];
   const inp = result.inputs;
-  const rentIsLive = !('rent' in s.overrides) && !!LIVE_INFO[area.id]?.rent1br;
+  const rentSource = 'rent' in s.overrides ? 'Your rent' : LIVE_INFO[area.id]?.rent1br ? 'Live estimate from Zillow rent data' : 'Our estimate';
   const edited = Object.keys(s.overrides).length;
+  const remote = hh.workHub === 'REMOTE';
 
   return (
     <article className={`place${s.isCurrent ? ' is-current' : ''}${isBest ? ' is-best' : ''}`}>
@@ -47,7 +49,6 @@ export function PlaceCard({ result, comparison: c, hh, isBest, checks, sizeLabel
           <strong>{usd(result.monthly)}</strong>
           <span>/mo, all in</span>
         </div>
-
         {c ? (
           <p className={`verdict-pill v-${c.verdict}`}>
             <span aria-hidden="true">{c.verdict === 'saves' ? '▼' : c.verdict === 'costs' ? '▲' : '≈'}</span>
@@ -57,52 +58,38 @@ export function PlaceCard({ result, comparison: c, hh, isBest, checks, sizeLabel
           <p className="verdict-pill v-base">Your starting point</p>
         )}
 
+        <dl className="stat-row">
+          <div title={rentSource}>
+            <dt><IconHome size={15} /> Rent{sizeLabel ? `, ${sizeLabel}` : ''}</dt>
+            <dd>{usd(inp.rent)}</dd>
+          </div>
+          <div>
+            <dt><IconTrain size={15} /> Commute</dt>
+            <dd>{remote ? 'None' : `${inp.commuteMinutes} min`}</dd>
+          </div>
+          <div>
+            <dt><IconLandmark size={15} /> City tax</dt>
+            <dd>{CITY_TAX[inp.tax]}</dd>
+          </div>
+        </dl>
+
         {checks && checks.length > 0 && (
-          <ul className="goal-checks" aria-label="Your goals">
+          <ul className="goal-chips-row" aria-label="Your goals">
             {checks.map((g) => (
-              <li key={g.goal} className={g.ok ? 'ok' : 'miss'}>
-                <span aria-hidden="true">{g.ok ? '✓' : '✕'}</span>
-                {g.label}
+              <li key={g.goal} className={g.ok ? 'ok' : 'miss'} title={g.label}>
+                <span aria-hidden="true">{g.ok ? '✓' : '✕'}</span> {GOAL_SHORT[g.goal]}
+                <span className="sr-only">: {g.label}</span>
               </li>
             ))}
           </ul>
         )}
-
-        <ul className="place-facts">
-          <li>
-            <IconHome size={16} />
-            <span>Rent {usd(inp.rent)}{sizeLabel ? ` · ${sizeLabel}` : ''}</span>
-            {rentIsLive && <span className="mini-live" title="Live estimate from Zillow rent data">live</span>}
-            {'rent' in s.overrides && <span className="mini-yours">yours</span>}
-          </li>
-          <li>
-            <IconTrain size={16} />
-            <span>{hh.workHub === 'REMOTE' ? 'No commute' : `${inp.commuteMinutes} min to work`}</span>
-          </li>
-          <li>
-            <IconLandmark size={16} />
-            <span>{TAX_SHORT[inp.tax]}</span>
-          </li>
-          {inp.hasCar && (
-            <li>
-              <IconCar size={16} />
-              <span>Car included</span>
-            </li>
-          )}
-        </ul>
-
-        {c && c.drivers.length > 0 && <p className="place-why">{c.drivers.slice(0, 2).join(' · ')}</p>}
-        {c && c.verdict === 'saves' && c.breakEvenMonths != null && (
-          <p className="place-payback">
-            {usd(-c.deltaMonthly * 12)} a year. Moving costs paid back {c.breakEvenMonths < 1 ? 'within a month' : `in ${Math.ceil(c.breakEvenMonths)} months`}.
-          </p>
-        )}
       </div>
 
       <div className="place-foot">
-        <button type="button" className="btn-outline" onClick={onEdit}>
-          Edit details{edited > 0 ? ` (${edited} changed)` : ''}
+        <button type="button" className="btn-ghost" onClick={onEdit}>
+          Edit details{edited > 0 ? ` · ${edited} changed` : ''}
         </button>
+        {inp.hasCar && <span className="car-note">Car included</span>}
       </div>
     </article>
   );

@@ -1,6 +1,10 @@
 # Refreshes live data (Zillow rents, NYPD crime) and publishes the site to GitHub Pages.
 # Runs on every push to main, every Monday, and on demand (Actions tab -> "Run workflow").
 # One-time setup: repo Settings -> Pages -> Source: "GitHub Actions".
+#
+# Each run also commits the refreshed src/data/live-data.json back to main. Besides keeping the
+# repo's data current, that weekly commit counts as repository activity, so GitHub never
+# auto-disables the schedule (it does that to public repos after 60 days without activity).
 name: Refresh data and deploy
 
 on:
@@ -11,7 +15,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write # to commit the refreshed data snapshot
   pages: write
   id-token: write
 
@@ -31,6 +35,7 @@ jobs:
       - run: npm ci
       # If a source is down, the committed snapshot in src/data/live-data.json is used instead.
       - name: Refresh live data
+        id: refresh
         run: npm run data:refresh
         continue-on-error: true
       - run: npm test
@@ -38,6 +43,17 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+      # Commits made with the built-in token don't trigger another run, so this can't loop.
+      - name: Save refreshed data to the repo
+        if: steps.refresh.outcome == 'success'
+        continue-on-error: true
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/live-data.json
+          git diff --cached --quiet && { echo "No data changes"; exit 0; }
+          git commit -m "Refresh live data"
+          git push
 
   deploy:
     needs: build

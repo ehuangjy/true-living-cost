@@ -26,6 +26,8 @@ interface Props {
   /** Open the calculator for this place, work location and optional picks. */
   onStart: (answers: Answers) => void;
   onExample: () => void;
+  /** Go straight to the calculator, skipping the guided questions. */
+  onOpenCalculator: () => void;
 }
 
 const FEATURED = ['jc', 'hoboken', 'astoria', 'wburg', 'pslope', 'lic', 'uws', 'montclair'];
@@ -45,7 +47,7 @@ function taxNote(areaId: string) {
   return 'No NYC income tax';
 }
 
-export function Landing({ onStart, onExample }: Props) {
+export function Landing({ onStart, onExample, onOpenCalculator }: Props) {
   const [currentId, setCurrentId] = useState('');
   const [goal, setGoal] = useState<Goal>('save');
   // Cards show the commute to Midtown; the guided start asks where you actually work.
@@ -127,6 +129,9 @@ export function Landing({ onStart, onExample }: Props) {
             </button>
           </form>
           <p className="hero-note">A few quick questions, about 2 minutes. Free, no sign-up.{rentAsOf ? ` Rents from Zillow data, ${rentAsOf}.` : ''}</p>
+          <button type="button" className="hero-skip" onClick={onOpenCalculator}>
+            Skip the questions and open the calculator
+          </button>
         </div>
       </section>
 

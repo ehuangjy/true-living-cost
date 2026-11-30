@@ -48,6 +48,8 @@ h1, h2, h3, .wordmark, .card-price, .figure, .big { font-family: var(--font-disp
 .search-field select { border: 0; padding: 2px 0; background: transparent; font-size: 1.05rem; font-weight: 600; color: var(--ink); cursor: pointer; width: 100%; outline: none; }
 .search .btn-primary { padding-inline: 26px; }
 .hero-note { font-size: 0.9rem; color: rgba(255, 255, 255, 0.85); }
+.hero-skip { border: 0; background: none; padding: 4px 6px; color: #ffffff; font-weight: 600; font-size: 0.92rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.hero-skip:hover { text-decoration-thickness: 2px; }
 
 /* Sections */
 .section { padding-block: 88px; }

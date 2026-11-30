@@ -50,6 +50,7 @@ export default function App() {
       {route === 'home' && (
         <Landing
           onStart={startGuided}
+          onOpenCalculator={() => go('compare')}
           onExample={() => {
             setState(DEFAULT_STATE);
             go('compare');

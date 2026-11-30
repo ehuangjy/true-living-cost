@@ -4,10 +4,12 @@ import { SiteFooter } from './components/site/SiteFooter';
 import { Landing } from './pages/Landing';
 import { GuidedStart } from './pages/GuidedStart';
 import { Calculator } from './pages/Calculator';
+import { Breakdown } from './pages/Breakdown';
 import { DEFAULT_STATE, loadState, saveState, type AppState } from './lib/state';
 import type { Answers } from './lib/profile';
 
-const routeFromHash = (): Route => (window.location.hash === '#compare' ? 'compare' : window.location.hash === '#start' ? 'start' : 'home');
+const ROUTES: Route[] = ['start', 'compare', 'breakdown'];
+const routeFromHash = (): Route => ROUTES.find((r) => window.location.hash === `#${r}`) ?? 'home';
 
 export default function App() {
   const [route, setRoute] = useState<Route>(routeFromHash);
@@ -68,7 +70,8 @@ export default function App() {
           onSkip={() => go('compare')}
         />
       )}
-      {route === 'compare' && <Calculator state={state} setState={setState} onPersonalize={() => startGuided()} />}
+      {route === 'compare' && <Calculator state={state} setState={setState} onPersonalize={() => startGuided()} onBreakdown={() => go('breakdown')} />}
+      {route === 'breakdown' && <Breakdown state={state} onBack={() => go('compare')} />}
       <SiteFooter go={go} scrollTo={scrollTo} />
     </>
   );

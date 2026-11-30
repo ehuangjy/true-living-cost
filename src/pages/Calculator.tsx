@@ -1,7 +1,5 @@
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { AREAS, AREA_BY_ID, ASSUMPTIONS, UNIT_LABEL, type UnitSize } from '../data/areas';
-import { calculate } from '../engine/calculate';
-import { compare } from '../engine/compare';
 import type { Scenario } from '../engine/types';
 import { DataStatus } from '../components/DataStatus';
 import { FilterBar } from '../components/calc/FilterBar';
@@ -10,10 +8,11 @@ import { PlaceEditor } from '../components/calc/PlaceEditor';
 import { SuggestionRow } from '../components/calc/SuggestionRow';
 import { Drawer } from '../components/calc/Drawer';
 import { TopPick } from '../components/calc/TopPick';
-import { DetailsTabs, type DetailTab } from '../components/calc/DetailsTabs';
+import { CompareSummary } from '../components/calc/CompareSummary';
 import { IconChart, IconHome, IconInfo, IconSpark } from '../components/site/Icons';
 import { MAX_ALTERNATIVES, newId, shareUrl, type AppState } from '../lib/state';
 import { usd } from '../lib/format';
+import { useComparison } from '../lib/useComparison';
 import { GOAL_LABEL, goalChecks, pickAlternatives, type Goal, type Profile } from '../lib/profile';
 
 const SHORT_SIZE: Record<UnitSize, string> = { studio: 'studio', '1br': '1BR', '2br': '2BR', '3br': '3BR' };
@@ -43,20 +42,17 @@ interface Props {
   setState: React.Dispatch<React.SetStateAction<AppState>>;
   /** Open the guided start to collect goals and context. */
   onPersonalize: () => void;
+  /** Open the full breakdown page. */
+  onBreakdown: () => void;
 }
 
-export function Calculator({ state, setState, onPersonalize }: Props) {
+export function Calculator({ state, setState, onPersonalize, onBreakdown }: Props) {
   const [copied, setCopied] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [tab, setTab] = useState<DetailTab>('costs');
-  const detailsRef = useRef<HTMLElement>(null);
-  const { household: hh, scenarios } = state;
-
-  const results = useMemo(() => scenarios.map((s) => calculate(s, hh)), [scenarios, hh]);
-  const current = results.find((r) => r.scenario.isCurrent)!;
-  const comparisons = results.filter((r) => !r.scenario.isCurrent).map((r) => compare(current, r, hh));
+  const summaryRef = useRef<HTMLElement>(null);
+  const { scenarios } = state;
+  const { hh, results, current, comparisons, best } = useComparison(state);
   const canAdd = comparisons.length < MAX_ALTERNATIVES;
-  const best = comparisons.length ? comparisons.reduce((a, b) => (b.deltaMonthly < a.deltaMonthly ? b : a)) : null;
   const bestId = best && best.verdict === 'saves' ? best.result.scenario.id : null;
   const curName = AREA_BY_ID[current.scenario.areaId].name;
   const profile = state.profile;
@@ -88,10 +84,7 @@ export function Calculator({ state, setState, onPersonalize }: Props) {
     if (openEditor) setEditingId(id);
   };
   const closeEditor = useCallback(() => setEditingId(null), []);
-  const showWhy = () => {
-    setTab('changes');
-    detailsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
+  const showWhy = () => summaryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   const share = async () => {
     const url = shareUrl(state);
@@ -201,12 +194,14 @@ export function Calculator({ state, setState, onPersonalize }: Props) {
         </div>
       </section>
 
-      <section className="band band-tint" aria-labelledby="details-title" ref={detailsRef}>
-        <div className="container">
-          <SectionHead icon={<IconChart size={20} />} id="details-title" title="Compare the details" sub="Switch views to see where the money goes, what changes, your commute, and how fast a move pays off." />
-          <DetailsTabs tab={tab} onTab={setTab} results={results} comparisons={comparisons} hh={hh} />
-        </div>
-      </section>
+      {comparisons.length > 0 && (
+        <section className="band band-tint" aria-labelledby="summary-title" ref={summaryRef}>
+          <div className="container">
+            <SectionHead icon={<IconChart size={20} />} id="summary-title" title="How they compare" />
+            <CompareSummary results={results} comparisons={comparisons} current={current} best={best} hh={hh} onFullBreakdown={onBreakdown} />
+          </div>
+        </section>
+      )}
 
       <section className="band" aria-label="Suggestions">
         <div className="container">

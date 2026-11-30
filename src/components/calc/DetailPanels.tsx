@@ -3,28 +3,11 @@ import { PHOTOS } from '../../data/photos';
 import type { Comparison } from '../../engine/compare';
 import { CATEGORIES, CATEGORY_LABEL, type Household, type ScenarioResult } from '../../engine/types';
 import { usd, usdSigned } from '../../lib/format';
-import { BreakdownChart } from '../BreakdownChart';
-import { LineItemTable } from '../LineItemTable';
 
-export type DetailTab = 'costs' | 'changes' | 'time' | 'payback' | 'items';
-
-const TABS: { id: DetailTab; label: string }[] = [
-  { id: 'costs', label: 'Monthly costs' },
-  { id: 'changes', label: 'What changes' },
-  { id: 'time', label: 'Commute & time' },
-  { id: 'payback', label: 'Moving & payback' },
-  { id: 'items', label: 'Every line item' },
-];
-
-interface Props {
-  tab: DetailTab;
-  onTab: (t: DetailTab) => void;
-  results: ScenarioResult[];
-  comparisons: Comparison[];
-  hh: Household;
-}
+/* The detailed views behind "See the full breakdown". */
 
 const name = (r: ScenarioResult) => AREA_BY_ID[r.scenario.areaId].name;
+const thumb = (r: ScenarioResult) => PHOTOS[r.scenario.areaId];
 const SHORT_CATEGORY: Record<(typeof CATEGORIES)[number], string> = {
   housing: 'Housing',
   transport: 'Getting around',
@@ -33,45 +16,9 @@ const SHORT_CATEGORY: Record<(typeof CATEGORIES)[number], string> = {
   safety: 'Safety',
   oneTime: 'Moving, spread out',
 };
-const thumb = (r: ScenarioResult) => PHOTOS[r.scenario.areaId];
-
-export function DetailsTabs({ tab, onTab, results, comparisons, hh }: Props) {
-  return (
-    <div className="details">
-      <div className="tabs" role="tablist" aria-label="Compare the details">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            id={`tab-${t.id}`}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.id}
-            aria-controls={`panel-${t.id}`}
-            className={tab === t.id ? 'on' : ''}
-            onClick={() => onTab(t.id)}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-      <div className="tab-panel" role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
-        {tab === 'costs' && (
-          <>
-            <p className="panel-lede">What each place costs in a typical month, split by category. Hover over a bar for the details.</p>
-            <BreakdownChart results={results} />
-          </>
-        )}
-        {tab === 'changes' && <ChangesPanel comparisons={comparisons} />}
-        {tab === 'time' && <TimePanel results={results} hh={hh} />}
-        {tab === 'payback' && <PaybackPanel comparisons={comparisons} hh={hh} />}
-        {tab === 'items' && <LineItemTable results={results} hh={hh} />}
-      </div>
-    </div>
-  );
-}
 
 /** Per option: which cost categories go up or down versus today, as bars either side of zero. */
-function ChangesPanel({ comparisons }: { comparisons: Comparison[] }) {
+export function ChangesPanel({ comparisons }: { comparisons: Comparison[] }) {
   if (comparisons.length === 0) return <p className="empty">Add a place to see what changes.</p>;
   const max = Math.max(1, ...comparisons.flatMap((c) => CATEGORIES.map((k) => Math.abs(c.categoryDelta[k]))));
   return (
@@ -119,7 +66,7 @@ function ChangesPanel({ comparisons }: { comparisons: Comparison[] }) {
 }
 
 /** Hours spent commuting each month, one bar per place. */
-function TimePanel({ results, hh }: { results: ScenarioResult[]; hh: Household }) {
+export function TimePanel({ results, hh }: { results: ScenarioResult[]; hh: Household }) {
   if (hh.workHub === 'REMOTE') return <p className="empty">You work from home, so there’s no commute to compare.</p>;
   const max = Math.max(1, ...results.map((r) => r.commuteHoursPerMonth));
   return (
@@ -149,7 +96,7 @@ function TimePanel({ results, hh }: { results: ScenarioResult[]; hh: Household }
 }
 
 /** One-time moving costs against monthly savings, on a timeline the length of the planned stay. */
-function PaybackPanel({ comparisons, hh }: { comparisons: Comparison[]; hh: Household }) {
+export function PaybackPanel({ comparisons, hh }: { comparisons: Comparison[]; hh: Household }) {
   if (comparisons.length === 0) return <p className="empty">Add a place to see how fast a move pays for itself.</p>;
   const months = hh.yearsStaying * 12;
   return (

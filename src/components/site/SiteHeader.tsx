@@ -1,6 +1,6 @@
 import { LogoMark } from './Icons';
 
-export type Route = 'home' | 'start' | 'compare';
+export type Route = 'home' | 'start' | 'compare' | 'breakdown';
 
 interface Props {
   route: Route;
@@ -29,7 +29,7 @@ export function SiteHeader({ route, go, scrollTo, onPrimary }: Props) {
           </span>
         </a>
         <nav className="site-nav" aria-label="Main">
-          <button type="button" className={route === 'compare' ? 'is-active' : ''} onClick={() => go('compare')}>
+          <button type="button" className={route === 'compare' || route === 'breakdown' ? 'is-active' : ''} onClick={() => go('compare')}>
             Compare costs
           </button>
           <button type="button" onClick={() => scrollTo('neighborhoods')}>

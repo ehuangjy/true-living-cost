@@ -189,15 +189,60 @@
 .btn-ghost:hover { text-decoration: underline; }
 .car-note { font-size: 0.78rem; color: var(--muted); }
 
-/* ── Compare the details: tabs ──────────────────────────────── */
-.details { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 4px 28px 28px; }
-.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
-.tabs button { border: 0; background: none; padding: 16px 14px 14px; font-weight: 600; font-size: 0.95rem; color: var(--ink-2); border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; white-space: nowrap; }
-.tabs button:hover { color: var(--ink); }
-.tabs button.on { color: var(--brand); border-bottom-color: var(--brand); }
-.tab-panel { padding-top: 24px; }
+/* ── How they compare: the simple version ───────────────────── */
+.summary-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; align-items: stretch; }
+.totals, .why { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 24px 26px; }
+.totals figcaption { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 18px; }
+.totals { display: flex; flex-direction: column; }
+.totals ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; justify-content: space-around; gap: 18px; flex: 1; }
+.totals li { display: grid; grid-template-columns: 170px minmax(0, 1fr) 150px; gap: 14px; align-items: center; }
+.tot-name { font-weight: 600; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tot-name small { margin-left: 6px; color: var(--brand); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.tot-track { height: 18px; }
+.tot-bar { display: block; height: 100%; border-radius: 0 5px 5px 0; background: var(--line-strong); min-width: 4px; }
+.totals li.is-now .tot-bar { background: var(--brand); }
+.totals li.is-best .tot-bar { background: var(--good); }
+.tot-value { display: flex; align-items: baseline; gap: 8px; font-variant-numeric: tabular-nums; }
+.tot-value strong { font-family: var(--font-display); font-size: 1.1rem; }
+.tot-value em { font-style: normal; font-size: 0.86rem; font-weight: 600; }
+.why { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+.why h3 { font-family: var(--font-display); font-size: 1.15rem; font-weight: 700; }
+.why ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; width: 100%; }
+.why li { display: grid; grid-template-columns: 36px 1fr auto; gap: 12px; align-items: center; font-size: 0.95rem; }
+.why-icon { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; }
+.why li.down .why-icon { background: var(--good-soft); color: var(--good); }
+.why li.up .why-icon { background: var(--bad-soft); color: var(--bad); }
+.why-sign { font-size: 0.75rem; }
+.why li.down .why-sign { color: var(--good); }
+.why li.up .why-sign { color: var(--bad); }
+.why .btn-primary { margin-top: auto; }
+.why-note { font-size: 0.82rem; color: var(--muted); margin-top: -6px; }
 .panel-lede { color: var(--ink-2); font-size: 0.95rem; margin-bottom: 20px; max-width: 80ch; }
-.tab-panel .table-wrap { margin-top: 0; }
+
+/* ── Full breakdown page ─────────────────────────────────────── */
+.breakdown { background: var(--surface-2); }
+.bd-hero { background: linear-gradient(180deg, var(--brand-soft) 0%, var(--surface-2) 100%); padding-block: 28px 32px; }
+.bd-hero .container { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.bd-hero h1 { font-size: clamp(1.9rem, 3vw, 2.4rem); font-weight: 800; letter-spacing: -0.025em; }
+.back-link { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 4px 0; color: var(--brand); font-weight: 600; cursor: pointer; }
+.back-link:hover { text-decoration: underline; }
+.bd-places { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 12px; }
+.bd-places li { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 8px 14px 8px 8px; }
+.bd-places li.is-now { border-color: var(--brand); }
+.bd-places img, .bd-places .img-fallback { width: 52px; height: 40px; border-radius: 8px; object-fit: cover; flex: none; }
+.bd-places li > div { display: flex; flex-direction: column; }
+.bd-places strong { font-size: 0.92rem; }
+.bd-places span { font-size: 0.84rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.bd-places em { font-style: normal; font-weight: 600; }
+.bd-nav { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 69px); z-index: 15; background: var(--surface); border-block: 1px solid var(--line); }
+.bd-nav .container { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.bd-nav button { border: 0; background: none; padding: 14px 14px; font-weight: 600; font-size: 0.93rem; color: var(--ink-2); cursor: pointer; white-space: nowrap; border-bottom: 2px solid transparent; }
+.bd-nav button:hover { color: var(--brand); border-bottom-color: var(--brand); }
+.bd-body { display: flex; flex-direction: column; gap: 24px; padding-block: 28px 72px; }
+.bd-section { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 26px 28px 28px; scroll-margin-top: 140px; }
+.bd-section .table-wrap { margin-top: 0; }
+.bd-section .line-items caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.bd-back-bottom { align-self: flex-start; }
 
 /* What changes: bars either side of zero */
 .change-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
@@ -245,6 +290,7 @@
 .faq-layout .faq { max-width: none; }
 
 @media (max-width: 1100px) {
+  .summary-grid { grid-template-columns: 1fr; }
   .calc-hero-inner { grid-template-columns: 1fr; }
   .hbars li { grid-template-columns: 150px minmax(0, 1fr); }
   .hb-value { grid-column: 2; }

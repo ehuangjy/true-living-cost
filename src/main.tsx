@@ -9,6 +9,7 @@ import '@fontsource/plus-jakarta-sans/latin-700.css'
 import '@fontsource/plus-jakarta-sans/latin-800.css'
 import './index.css'
 import './styles/site.css'
+import './styles/calc.css'
 import App from './App.tsx'
 
 createRoot(document.getElementById('root')!).render(

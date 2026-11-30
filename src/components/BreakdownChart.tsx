@@ -22,9 +22,8 @@ export function BreakdownChart({ results }: Props) {
   const scaleMax = ticks[ticks.length - 1];
 
   return (
-    <figure className="chart" aria-labelledby="chart-title">
+    <figure className="chart" aria-label="Monthly cost of each place, split by category">
       <figcaption>
-        <h3 id="chart-title">Where the money goes each month</h3>
         <ul className="legend" aria-label="Legend">
           {CATEGORIES.map((c, i) => (
             <li key={c}>

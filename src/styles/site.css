@@ -8,7 +8,6 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 h1, h2, h3, .wordmark, .card-price, .figure, .big { font-family: var(--font-display); }
 
 .container { width: 100%; max-width: 1240px; margin-inline: auto; padding-left: max(28px, env(safe-area-inset-left, 0px)); padding-right: max(28px, env(safe-area-inset-right, 0px)); }
-.app.container { max-width: 1560px; padding-block: 28px 56px; }
 
 /* Buttons */
 .btn-primary, .btn-light { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 10px; padding: 10px 18px; font-weight: 600; font-size: 0.95rem; cursor: pointer; white-space: nowrap; transition: background-color 0.15s, transform 0.15s; }
@@ -72,7 +71,7 @@ h1, h2, h3, .wordmark, .card-price, .figure, .big { font-family: var(--font-disp
 .card-name { font-weight: 600; }
 .card-meta { display: flex; gap: 14px; margin-top: 6px; color: var(--ink-2); font-size: 0.85rem; white-space: nowrap; overflow: hidden; }
 .card-meta span { display: inline-flex; align-items: center; gap: 5px; }
-.img-fallback { background: linear-gradient(135deg, var(--brand-soft), var(--surface-2)); }
+.img-fallback { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 120' preserveAspectRatio='xMidYMax slice'%3E%3Cpath fill='%23ffffff' fill-opacity='0.16' d='M0 120V86h18V64h14v22h10V50h20v36h8V72h16v-22h6V34h8v16h8v36h14V58h18v28h10V42h12V26h4V42h12v44h12V70h22v16h10V54h16V38h10v16h8v32h16V66h20v20h12V48h18v38h14V74h24v12h12V60h16v26h10V78h18v42z'/%3E%3Cpath fill='%23ffffff' fill-opacity='0.1' d='M0 120V96h30V80h22v16h26V70h18v26h30V84h24v12h40V76h20v20h34V88h30v8h44V80h26v16h56v24z'/%3E%3C/svg%3E") bottom / 100% auto no-repeat, linear-gradient(160deg, #1c7d99 0%, #0d5f78 55%, #083f50 100%); }
 
 /* Hidden costs */
 .split { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 72px; align-items: center; }
@@ -138,11 +137,6 @@ h1, h2, h3, .wordmark, .card-price, .figure, .big { font-family: var(--font-disp
 .footer-legal summary { cursor: pointer; color: var(--ink-2); font-weight: 500; }
 .footer-legal ul { margin: 10px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
 .footer-legal a { color: var(--brand); }
-
-/* Calculator page toolbar */
-.page-toolbar { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 20px; }
-.page-toolbar > div { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
-.page-title { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.02em; }
 
 @media (prefers-reduced-motion: reduce) {
   .card, .btn-primary, .btn-light { transition: none; }

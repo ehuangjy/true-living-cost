@@ -1,18 +1,18 @@
 {
-  "generatedAt": "2026-11-30T23:37:40.815Z",
+  "generatedAt": "2026-11-30T23:50:35.513Z",
   "sources": {
     "rent": {
       "name": "Zillow Observed Rent Index (ZORI), by ZIP",
       "url": "https://files.zillowstatic.com/research/public_csvs/zori/Zip_zori_uc_sfrcondomfr_sm_month.csv",
       "asOf": "2026-10-31",
-      "fetchedAt": "2026-11-30T23:37:40.815Z",
+      "fetchedAt": "2026-11-30T23:50:35.513Z",
       "ok": true
     },
     "crime": {
       "name": "NYPD Complaint Data, current year to date (NYC Open Data)",
       "url": "https://data.cityofnewyork.us/d/5uac-w243",
       "asOf": "2026-09-30",
-      "fetchedAt": "2026-11-30T23:37:40.815Z",
+      "fetchedAt": "2026-11-30T23:50:35.513Z",
       "ok": true
     }
   },

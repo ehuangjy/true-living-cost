@@ -1,0 +1,215 @@
+{
+  "generatedAt": "2026-11-30T20:17:26.289Z",
+  "sources": {
+    "rent": {
+      "name": "Zillow Observed Rent Index (ZORI), by ZIP",
+      "url": "https://files.zillowstatic.com/research/public_csvs/zori/Zip_zori_uc_sfrcondomfr_sm_month.csv",
+      "asOf": "2026-10-31",
+      "fetchedAt": "2026-11-30T20:17:26.289Z",
+      "ok": true
+    },
+    "crime": {
+      "name": "NYPD Complaint Data, current year to date (NYC Open Data)",
+      "url": "https://data.cityofnewyork.us/d/5uac-w243",
+      "asOf": "2026-09-30",
+      "fetchedAt": "2026-11-30T20:17:26.289Z",
+      "ok": true
+    }
+  },
+  "areas": {
+    "ues": {
+      "zori": 4411,
+      "zoriYoY": 0.08,
+      "zipsUsed": [
+        "10021",
+        "10028",
+        "10065",
+        "10075",
+        "10128"
+      ],
+      "felonies1km": 1189
+    },
+    "uws": {
+      "zori": 4762,
+      "zoriYoY": 0.062,
+      "zipsUsed": [
+        "10023",
+        "10024",
+        "10025"
+      ],
+      "felonies1km": 986
+    },
+    "midtown": {
+      "zori": 4874,
+      "zoriYoY": 0.051,
+      "zipsUsed": [
+        "10019",
+        "10036",
+        "10018"
+      ],
+      "felonies1km": 2762
+    },
+    "fidi": {
+      "zori": 4785,
+      "zoriYoY": 0.062,
+      "zipsUsed": [
+        "10004",
+        "10005",
+        "10006",
+        "10038"
+      ],
+      "felonies1km": 983
+    },
+    "wburg": {
+      "zori": 5159,
+      "zoriYoY": 0.058,
+      "zipsUsed": [
+        "11211",
+        "11249"
+      ],
+      "felonies1km": 986
+    },
+    "pslope": {
+      "zori": 4272,
+      "zoriYoY": 0.059,
+      "zipsUsed": [
+        "11215",
+        "11217"
+      ],
+      "felonies1km": 530
+    },
+    "bushwick": {
+      "zori": 3624,
+      "zoriYoY": 0.07,
+      "zipsUsed": [
+        "11237",
+        "11221"
+      ],
+      "felonies1km": 1406
+    },
+    "bayridge": {
+      "zori": 2899,
+      "zoriYoY": 0.048,
+      "zipsUsed": [
+        "11209"
+      ],
+      "felonies1km": 448
+    },
+    "astoria": {
+      "zori": 3278,
+      "zoriYoY": 0.048,
+      "zipsUsed": [
+        "11102",
+        "11103",
+        "11105",
+        "11106"
+      ],
+      "felonies1km": 754
+    },
+    "lic": {
+      "zori": 4358,
+      "zoriYoY": 0.04,
+      "zipsUsed": [
+        "11101",
+        "11109"
+      ],
+      "felonies1km": 727
+    },
+    "jheights": {
+      "zori": 2558,
+      "zoriYoY": 0.052,
+      "zipsUsed": [
+        "11372"
+      ],
+      "felonies1km": 1119
+    },
+    "flushing": {
+      "zori": 2705,
+      "zoriYoY": 0.028,
+      "zipsUsed": [
+        "11354",
+        "11355"
+      ],
+      "felonies1km": 991
+    },
+    "riverdale": {
+      "zori": 2952,
+      "zoriYoY": 0.039,
+      "zipsUsed": [
+        "10463",
+        "10471"
+      ],
+      "felonies1km": 218
+    },
+    "stgeorge": {
+      "zori": 2843,
+      "zoriYoY": 0.058,
+      "zipsUsed": [
+        "10301"
+      ],
+      "felonies1km": 446
+    },
+    "jc": {
+      "zori": 4372,
+      "zoriYoY": 0.041,
+      "zipsUsed": [
+        "07302",
+        "07310",
+        "07311"
+      ]
+    },
+    "hoboken": {
+      "zori": 3992,
+      "zoriYoY": 0.037,
+      "zipsUsed": [
+        "07030"
+      ]
+    },
+    "newark": {
+      "zori": 2409,
+      "zoriYoY": -0.012,
+      "zipsUsed": [
+        "07102",
+        "07105"
+      ]
+    },
+    "weehawken": {
+      "zori": 3901,
+      "zoriYoY": 0.03,
+      "zipsUsed": [
+        "07086"
+      ]
+    },
+    "fortlee": {
+      "zori": 3695,
+      "zoriYoY": 0.023,
+      "zipsUsed": [
+        "07024"
+      ]
+    },
+    "montclair": {
+      "zori": 3129,
+      "zoriYoY": 0.026,
+      "zipsUsed": [
+        "07042"
+      ]
+    },
+    "yonkers": {
+      "zori": 2688,
+      "zoriYoY": 0.064,
+      "zipsUsed": [
+        "10701",
+        "10704",
+        "10705"
+      ]
+    },
+    "newro": {
+      "zori": 2897,
+      "zoriYoY": 0.051,
+      "zipsUsed": [
+        "10801",
+        "10805"
+      ]
+    }
+  }
+}

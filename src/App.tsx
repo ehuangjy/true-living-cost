@@ -5,6 +5,7 @@ import { compare } from './engine/compare';
 import type { Scenario } from './engine/types';
 import { HouseholdForm } from './components/HouseholdForm';
 import { LiveSummary } from './components/LiveSummary';
+import { DataStatus } from './components/DataStatus';
 import { ScenarioCard } from './components/ScenarioCard';
 import { Verdicts } from './components/Verdicts';
 import { BreakdownChart } from './components/BreakdownChart';
@@ -59,6 +60,7 @@ export default function App() {
           </div>
         </div>
         <div className="hero-actions">
+          <DataStatus />
           <button type="button" className="btn ghost" onClick={share}>{copied ? 'Link copied' : 'Share link'}</button>
         </div>
       </header>

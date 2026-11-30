@@ -3,6 +3,7 @@
  * not quotes. Every value is editable in the UI. See ASSUMPTIONS for sources & method.
  */
 import type { HubId } from './hubs';
+import { applyLive, LIVE_SNAPSHOT, type AreaLiveInfo } from './live';
 
 export type TaxJurisdiction = 'NYC' | 'NY' | 'YONKERS' | 'NJ';
 
@@ -43,7 +44,8 @@ export interface Area {
 
 const NYC: [number, number, number, number, number, number] = [3, 3, 3, 3, 6, 6];
 
-export const AREAS: Area[] = [
+/** Built-in estimates. Live data (src/data/live-data.json) is layered on top of these. */
+export const PRESET_AREAS: Area[] = [
   // ── Manhattan
   { id: 'ues', name: 'Upper East Side', region: 'Manhattan', state: 'NY', tax: 'NYC', rent1br: 4000, utilities: 160, laundry: 60, renterInsurance: 20, carInsurance: 300, parking: 600, salesTax: 0.08875, priceIndex: 112, crimeIndex: 70, minutes: [20, 30, 35, 25, 45, 60], fares: NYC, omny: true },
   { id: 'uws', name: 'Upper West Side', region: 'Manhattan', state: 'NY', tax: 'NYC', rent1br: 4200, utilities: 160, laundry: 60, renterInsurance: 20, carInsurance: 300, parking: 575, salesTax: 0.08875, priceIndex: 112, crimeIndex: 75, minutes: [18, 30, 40, 30, 40, 55], fares: NYC, omny: true },
@@ -74,7 +76,13 @@ export const AREAS: Area[] = [
   { id: 'newro', name: 'New Rochelle', region: 'Westchester', state: 'NY', tax: 'NY', rent1br: 2500, utilities: 210, laundry: 25, renterInsurance: 15, carInsurance: 200, parking: 75, salesTax: 0.08375, priceIndex: 100, crimeIndex: 50, minutes: [40, 55, 65, 50, 70, 85], fares: [13.5, 16.5, 16.5, 16.5, 19.5, 19.5], pass: { monthly: 295, covers: 13.5, name: 'Metro-North monthly' }, omny: false, carNeeded: true },
 ];
 
+// Unit tests run on the fixed built-in estimates so results don't shift when the data refreshes.
+const live = applyLive(PRESET_AREAS, import.meta.env?.MODE === 'test' ? null : LIVE_SNAPSHOT);
+/** Areas with live data applied where available. */
+export const AREAS: Area[] = live.areas;
 export const AREA_BY_ID: Record<string, Area> = Object.fromEntries(AREAS.map((a) => [a.id, a]));
+/** Which numbers are live, from where, and what the built-in estimate was. */
+export const LIVE_INFO: Record<string, AreaLiveInfo> = live.info;
 
 export type UnitSize = 'studio' | '1br' | '2br' | '3br';
 export const UNIT_MULTIPLIER: Record<UnitSize, number> = { studio: 0.82, '1br': 1, '2br': 1.38, '3br': 1.75 };
@@ -94,11 +102,11 @@ export const FARES = {
 export const HUB_INDEX: Record<Exclude<HubId, 'REMOTE'>, number> = { MID: 0, FIDI: 1, DTBK: 2, LIC: 3, JC: 4, NWK: 5 };
 
 export const ASSUMPTIONS: { topic: string; detail: string }[] = [
-  { topic: 'Rents', detail: 'Rounded typical asking rents for a 1BR (2025–26 listing medians from public rental reports; HUD Fair Market Rents as a floor). Studio ≈ 82%, 2BR ≈ 138%, 3BR ≈ 175% of a 1BR. Always replace with the real listing you are considering.' },
+  { topic: 'Rents (live)', detail: 'From the Zillow Observed Rent Index, refreshed monthly: the typical market rent across each neighborhood’s ZIP codes. Zillow’s figure covers all apartment sizes, so a 1BR is taken as 86% of it; studio ≈ 82%, 2BR ≈ 138%, 3BR ≈ 175% of a 1BR. Always replace with the real listing you are considering.' },
   { topic: 'Transit fares', detail: 'Subway/bus $3.00 per ride with the OMNY weekly cap; PATH $3.00; NJ Transit and Metro-North monthly passes approximated from published fare tables. Verify at mta.info, panynj.gov/path and njtransit.com.' },
   { topic: 'Driving', detail: 'Manhattan Congestion Relief Zone charge ($9 peak) for Midtown/FiDi hubs; Hudson crossing toll ≈ $16.50 E-ZPass peak; Verrazzano ≈ $7. Garage and insurance figures are typical, not quotes — insurance varies hugely by driver.' },
   { topic: 'Income taxes', detail: 'State + city only (federal tax is the same wherever you live, so it cancels out). NYC residents pay NYC income tax (≈3.1–3.9%). NJ residents working in NY pay NY non-resident tax and get an NJ credit, so they pay roughly the higher of the two state taxes and no NYC tax. Yonkers residents pay a 16.75% surcharge on NY tax. Uses approximate 2025–26 brackets and standard deductions; ignores credits, itemizing and local quirks.' },
-  { topic: 'Safety', detail: 'The crime index is a rough relative level (NYC average = 100) synthesized from public precinct/municipal statistics. It drives an expected-loss estimate (theft, deductibles, replacing items, package losses) and is shown so you can judge it yourself — check NYPD CompStat or NJ UCR data for the exact block.' },
+  { topic: 'Safety (live for NYC)', detail: 'NYC neighborhoods: felonies reported to the NYPD within 1 km of the neighborhood center this year (NYC Open Data), compared with the other NYC areas here. The ratio is square-root compressed, because busy commercial blocks log many incidents against visitors rather than residents. New Jersey and Westchester still use built-in estimates on the same scale. The index drives an expected-loss estimate (theft, deductibles, package losses) and a safety-extras allowance.' },
   { topic: 'Everyday prices', detail: 'Price index scales your groceries/household/dining budget (NYC average = 100). About half of that spending is assumed taxable at the local sales-tax rate.' },
   { topic: 'Moving & fees', detail: 'One-time costs (movers, broker fee, deposit) are spread over how long you plan to stay. Since NYC’s FARE Act (2025), tenants generally don’t pay the landlord’s broker — override if you hire your own.' },
   { topic: 'Time', detail: 'Commute time is shown in hours and valued at your “value of time” rate. It is kept separate from cash costs unless you turn on “count time as money”.' },

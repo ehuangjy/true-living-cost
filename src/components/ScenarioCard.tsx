@@ -1,8 +1,9 @@
-import { AREAS, AREA_BY_ID } from '../data/areas';
+import { AREAS, AREA_BY_ID, LIVE_INFO } from '../data/areas';
 import { areaDefaults } from '../engine/calculate';
 import type { Household, Scenario, ScenarioInputs, ScenarioResult } from '../engine/types';
 import { usd } from '../lib/format';
 import { NumField } from './NumField';
+import { LiveBadge } from './LiveBadge';
 
 interface Props {
   scenario: Scenario;
@@ -50,6 +51,11 @@ const MORE_FIELDS: FieldDef[] = [
 
 const TAX_LABEL = { NYC: 'NYC resident (state + city tax)', NY: 'NY State resident', YONKERS: 'Yonkers resident (with surcharge)', NJ: 'New Jersey resident' } as const;
 
+function yoyText(yoy: number | null | undefined) {
+  if (yoy == null) return undefined;
+  return `Rents ${yoy >= 0 ? 'up' : 'down'} ${Math.abs(yoy * 100).toFixed(1)}% vs a year earlier`;
+}
+
 function safetyLabel(i: number) {
   if (i <= 60) return 'Lower crime than NYC average';
   if (i <= 90) return 'Around or below NYC average';
@@ -85,6 +91,12 @@ export function ScenarioCard({ scenario, result, hh, onChange, onRemove }: Props
     if (f.show && !f.show(hh, scenario, inp)) return null;
     const scale = f.scale ?? 1;
     const overridden = f.key in scenario.overrides;
+    const liveInfo = LIVE_INFO[area.id];
+    const badge =
+      overridden ? undefined
+      : f.key === 'rent' && liveInfo?.rent1br ? <LiveBadge live={liveInfo.rent1br} format={usd} extra={yoyText(liveInfo.rentYoY)} />
+      : f.key === 'crimeIndex' && liveInfo?.crimeIndex ? <LiveBadge live={liveInfo.crimeIndex} format={(n) => String(n)} />
+      : undefined;
     return (
       <NumField
         key={f.key}
@@ -98,6 +110,7 @@ export function ScenarioCard({ scenario, result, hh, onChange, onRemove }: Props
         overridden={overridden}
         onReset={() => reset(f.key)}
         defaultValue={+((defaults[f.key] as number) * scale).toFixed(3)}
+        badge={badge}
       />
     );
   };

@@ -97,7 +97,12 @@ main { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 .logo { width: 42px; height: 42px; border-radius: 11px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-size: 1.5rem; font-weight: 700; flex: none; }
 .brand h1 { font-size: 1.45rem; letter-spacing: -0.02em; }
 .brand p { color: var(--ink-2); font-size: 0.92rem; }
-.hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.hero-actions { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
+.data-status { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; color: var(--ink-2); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; }
+.data-status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); flex: none; }
+.data-status.off { color: var(--muted); }
+.label-text { display: inline-flex; align-items: center; gap: 6px; }
+.live-badge { font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--good); background: var(--good-soft); border-radius: 999px; padding: 1px 7px; cursor: help; line-height: 1.5; }
 
 /* Demo examples */
 .examples { display: grid; grid-template-columns: auto repeat(3, minmax(0, 1fr)); gap: 12px; align-items: stretch; margin-bottom: 20px; }

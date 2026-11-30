@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 
 interface Props {
   label: string;
@@ -14,10 +14,12 @@ interface Props {
   overridden?: boolean;
   onReset?: () => void;
   defaultValue?: number;
+  /** Shown after the label, e.g. a live-data tag. */
+  badge?: ReactNode;
 }
 
 /** Number input that tolerates partial typing ("", "12.") and commits valid numbers. */
-export function NumField({ label, value, onChange, prefix, suffix, step = 1, min = 0, max, hint, overridden, onReset, defaultValue }: Props) {
+export function NumField({ label, value, onChange, prefix, suffix, step = 1, min = 0, max, hint, overridden, onReset, defaultValue, badge }: Props) {
   const id = useId();
   const [draft, setDraft] = useState(String(value));
   useEffect(() => {
@@ -28,7 +30,10 @@ export function NumField({ label, value, onChange, prefix, suffix, step = 1, min
   return (
     <div className={`field${overridden ? ' is-overridden' : ''}`}>
       <label htmlFor={id}>
-        <span>{label}</span>
+        <span className="label-text">
+          {label}
+          {badge}
+        </span>
         {overridden && onReset && (
           <button type="button" className="reset" onClick={onReset} title={`Reset to estimate (${defaultValue})`}>
             reset

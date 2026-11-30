@@ -13,6 +13,8 @@
     "data:refresh": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/fetch-live-data.ts"
   },
   "dependencies": {
+    "@fontsource/inter": "^5.2.6",
+    "@fontsource/plus-jakarta-sans": "^5.2.6",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },

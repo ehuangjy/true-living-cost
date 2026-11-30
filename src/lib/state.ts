@@ -1,8 +1,11 @@
 import type { Household, Scenario } from '../engine/types';
+import type { Profile } from './profile';
 
 export interface AppState {
   household: Household;
   scenarios: Scenario[];
+  /** Goals and context from the guided start; absent when someone skips it. */
+  profile?: Profile;
 }
 
 export const MAX_ALTERNATIVES = 4;
@@ -88,7 +91,7 @@ export function loadState(): AppState {
     const hash = window.location.hash.replace(/^#s=/, '');
     if (hash && window.location.hash.startsWith('#s=')) {
       const s = decode(hash);
-      if (isValid(s)) return { household: { ...DEFAULT_HOUSEHOLD, ...s.household }, scenarios: s.scenarios };
+      if (isValid(s)) return { household: { ...DEFAULT_HOUSEHOLD, ...s.household }, scenarios: s.scenarios, profile: s.profile };
     }
   } catch {
     /* ignore bad links */
@@ -97,7 +100,7 @@ export function loadState(): AppState {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const s = JSON.parse(raw);
-      if (isValid(s)) return { household: { ...DEFAULT_HOUSEHOLD, ...s.household }, scenarios: s.scenarios };
+      if (isValid(s)) return { household: { ...DEFAULT_HOUSEHOLD, ...s.household }, scenarios: s.scenarios, profile: s.profile };
     }
   } catch {
     /* storage unavailable */

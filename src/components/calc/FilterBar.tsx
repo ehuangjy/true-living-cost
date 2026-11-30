@@ -3,6 +3,7 @@ import { HUBS, type HubId } from '../../data/hubs';
 import { areaDefaults } from '../../engine/calculate';
 import type { Household, Scenario } from '../../engine/types';
 import { NumField } from '../NumField';
+import { GOAL_LABEL, type Goal, type Profile } from '../../lib/profile';
 import { Popover } from './Popover';
 
 interface Props {
@@ -10,21 +11,67 @@ interface Props {
   current: Scenario;
   onHousehold: (hh: Household) => void;
   onCurrent: (s: Scenario) => void;
+  profile?: Profile;
+  onProfile: (p: Profile) => void;
+  /** Replace the compared places with ones that fit the goals. */
+  onSuggest: () => void;
 }
 
 const SHORT_HUB: Record<HubId, string> = { MID: 'Midtown', FIDI: 'FiDi', DTBK: 'Downtown Brooklyn', LIC: 'Long Island City', JC: 'Jersey City', NWK: 'Newark', REMOTE: 'From home' };
 const k = (n: number) => (n >= 1000 ? `$${Math.round(n / 1000)}k` : `$${n}`);
 
 /** The household settings, as a row of filter chips like a listings site. */
-export function FilterBar({ hh, current, onHousehold, onCurrent }: Props) {
+export function FilterBar({ hh, current, onHousehold, onCurrent, profile, onProfile, onSuggest }: Props) {
   const set = <K extends keyof Household>(key: K, v: Household[K]) => onHousehold({ ...hh, [key]: v });
   const area = AREA_BY_ID[current.areaId];
-  const estRent = areaDefaults(area, hh, true).rent;
+  const estRent = areaDefaults(area, hh, true, current.unitSize ?? hh.unitSize).rent;
   const remote = hh.workHub === 'REMOTE';
   const regions = Array.from(new Set(AREAS.map((a) => a.region)));
 
+  const prof: Profile = profile ?? { goals: [], who: 'solo', saveTarget: null, maxCommute: null, currentBedrooms: current.unitSize ?? hh.unitSize, wantBedrooms: hh.unitSize, incomeGiven: true };
+  const toggleGoal = (g: Goal) => {
+    const on = prof.goals.includes(g);
+    const goals = on ? prof.goals.filter((x) => x !== g) : [...prof.goals.filter((x) => (g === 'explore' ? false : x !== 'explore')), g];
+    onProfile({ ...prof, goals });
+  };
+
   return (
     <div className="filter-bar" role="group" aria-label="Your situation">
+      <Popover label="Goals" summary={prof.goals.length ? `${GOAL_LABEL[prof.goals[0]]}${prof.goals.length > 1 ? ` +${prof.goals.length - 1}` : ''}` : 'Not set'}>
+        <div className="check-list" role="group" aria-label="What you want from a move">
+          {(Object.keys(GOAL_LABEL) as Goal[]).map((g) => (
+            <label key={g} className="radio-row">
+              <input type="checkbox" checked={prof.goals.includes(g)} onChange={() => toggleGoal(g)} />
+              {GOAL_LABEL[g]}
+            </label>
+          ))}
+        </div>
+        {prof.goals.includes('save') && (
+          <NumField
+            label="Save at least"
+            prefix="$"
+            suffix="/mo"
+            step={50}
+            hint="Leave at 0 if any saving helps"
+            value={prof.saveTarget ?? 0}
+            onChange={(v) => onProfile({ ...prof, saveTarget: v > 0 ? v : null })}
+          />
+        )}
+        {prof.goals.includes('commute') && hh.workHub !== 'REMOTE' && (
+          <NumField
+            label="Longest commute you’d accept"
+            suffix="min"
+            step={5}
+            hint="One way. Leave at 0 for no limit"
+            value={prof.maxCommute ?? 0}
+            onChange={(v) => onProfile({ ...prof, maxCommute: v > 0 ? v : null })}
+          />
+        )}
+        <button type="button" className="btn-outline" disabled={prof.goals.length === 0} onClick={onSuggest}>
+          Suggest places for these goals
+        </button>
+      </Popover>
+
       <Popover label="Live in" summary={area.name}>
         <div className="field">
           <label htmlFor="fb-area"><span>Neighborhood</span></label>
@@ -84,7 +131,8 @@ export function FilterBar({ hh, current, onHousehold, onCurrent }: Props) {
         </div>
       </Popover>
 
-      <Popover label="Size" summary={UNIT_LABEL[hh.unitSize]}>
+      <Popover label="Size" summary={current.unitSize && current.unitSize !== hh.unitSize ? `${UNIT_LABEL[current.unitSize]} → ${UNIT_LABEL[hh.unitSize]}` : UNIT_LABEL[hh.unitSize]}>
+        {current.unitSize && current.unitSize !== hh.unitSize && <p className="popover-note">Your current home is a {UNIT_LABEL[current.unitSize].toLowerCase()}. Places you compare are priced at the size you pick here.</p>}
         <div className="radio-list" role="radiogroup" aria-label="Apartment size">
           {(Object.keys(UNIT_LABEL) as UnitSize[]).map((u) => (
             <label key={u} className="radio-row">
@@ -116,7 +164,7 @@ export function FilterBar({ hh, current, onHousehold, onCurrent }: Props) {
         <NumField label="Gas, upkeep and registration" prefix="$" suffix="/mo" step={10} value={hh.carRunning} onChange={(v) => set('carRunning', v)} />
       </Popover>
 
-      <Popover label="More" summary="Budget, time" align="right">
+      <Popover label="More" summary="" align="right">
         <NumField label="Groceries, household and dining" prefix="$" suffix="/mo" step={50} value={hh.everydaySpend} onChange={(v) => set('everydaySpend', v)} hint="At typical NYC prices" />
         <NumField label="Other transit rides per week" value={hh.otherTripsPerWeek} onChange={(v) => set('otherTripsPerWeek', v)} hint="Errands and nights out" />
         <NumField label="Years you plan to stay" min={1} max={10} value={hh.yearsStaying} onChange={(v) => set('yearsStaying', Math.max(1, v))} hint="Moving costs are spread over this time" />

@@ -2,15 +2,17 @@ import { useEffect, useState } from 'react';
 import { SiteHeader, type Route } from './components/site/SiteHeader';
 import { SiteFooter } from './components/site/SiteFooter';
 import { Landing } from './pages/Landing';
+import { GuidedStart } from './pages/GuidedStart';
 import { Calculator } from './pages/Calculator';
 import { DEFAULT_STATE, loadState, saveState, type AppState } from './lib/state';
-import { buildStartState } from './lib/startState';
+import type { Answers } from './lib/profile';
 
-const routeFromHash = (): Route => (window.location.hash === '#compare' ? 'compare' : 'home');
+const routeFromHash = (): Route => (window.location.hash === '#compare' ? 'compare' : window.location.hash === '#start' ? 'start' : 'home');
 
 export default function App() {
   const [route, setRoute] = useState<Route>(routeFromHash);
   const [state, setState] = useState<AppState>(loadState);
+  const [startWith, setStartWith] = useState<Answers>({ goals: [] });
   const [pendingScroll, setPendingScroll] = useState<string | null>(null);
 
   useEffect(() => saveState(state), [state]);
@@ -27,8 +29,8 @@ export default function App() {
   }, [route, pendingScroll]);
 
   const go = (r: Route) => {
-    if (r === 'compare') window.location.hash = 'compare';
-    else history.pushState(null, '', window.location.pathname + window.location.search);
+    if (r === 'home') history.pushState(null, '', window.location.pathname + window.location.search);
+    else window.location.hash = r;
     setRoute(r);
     window.scrollTo({ top: 0 });
   };
@@ -37,24 +39,35 @@ export default function App() {
     setPendingScroll(id);
     if (route === 'home') document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
+  const startGuided = (answers: Answers = { goals: [] }) => {
+    setStartWith(answers);
+    go('start');
+  };
 
   return (
     <>
-      <SiteHeader route={route} go={go} scrollTo={scrollTo} />
-      {route === 'home' ? (
+      <SiteHeader route={route} go={go} scrollTo={scrollTo} onPrimary={() => (state.profile ? go('compare') : startGuided())} />
+      {route === 'home' && (
         <Landing
-          onStart={(currentId, hub, picks) => {
-            setState(buildStartState(currentId, hub, picks));
-            go('compare');
-          }}
+          onStart={startGuided}
           onExample={() => {
             setState(DEFAULT_STATE);
             go('compare');
           }}
         />
-      ) : (
-        <Calculator state={state} setState={setState} />
       )}
+      {route === 'start' && (
+        <GuidedStart
+          key={JSON.stringify(startWith)}
+          initial={startWith}
+          onFinish={(s) => {
+            setState(s);
+            go('compare');
+          }}
+          onSkip={() => go('compare')}
+        />
+      )}
+      {route === 'compare' && <Calculator state={state} setState={setState} onPersonalize={() => startGuided()} />}
       <SiteFooter go={go} scrollTo={scrollTo} />
     </>
   );

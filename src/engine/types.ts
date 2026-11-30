@@ -55,6 +55,8 @@ export interface Scenario {
   label: string;
   areaId: string;
   isCurrent: boolean;
+  /** Apartment size for this place, when it differs from the household's target (e.g. your current, smaller home). */
+  unitSize?: UnitSize;
   overrides: Partial<ScenarioInputs>;
 }
 

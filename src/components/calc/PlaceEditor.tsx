@@ -75,7 +75,7 @@ function yoyText(yoy: number | null | undefined) {
 
 export function PlaceEditor({ scenario, result, hh, onChange }: Props) {
   const area = AREA_BY_ID[scenario.areaId];
-  const defaults = areaDefaults(area, hh, scenario.isCurrent);
+  const defaults = areaDefaults(area, hh, scenario.isCurrent, scenario.unitSize ?? hh.unitSize);
   const inp = result.inputs;
   const live = LIVE_INFO[area.id];
 

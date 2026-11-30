@@ -4,11 +4,13 @@ import { PHOTOS } from '../../data/photos';
 import { suggest } from '../../engine/compare';
 import type { Household, ScenarioResult } from '../../engine/types';
 import { usd } from '../../lib/format';
+import type { Profile } from '../../lib/profile';
 import { IconShield, IconTrain } from '../site/Icons';
 
 interface Props {
   current: ScenarioResult;
   hh: Household;
+  profile?: Profile;
   comparedIds: string[];
   canAdd: boolean;
   onAdd: (areaId: string) => void;
@@ -24,12 +26,15 @@ function safetyWord(i: number) {
 }
 
 /** "Places like yours that cost less": every preset area, filtered to a similar commute and safety level. */
-export function SuggestionRow({ current, hh, comparedIds, canAdd, onAdd }: Props) {
+export function SuggestionRow({ current, hh, profile, comparedIds, canAdd, onAdd }: Props) {
   const remote = hh.workHub === 'REMOTE';
   const curCommute = current.inputs.commuteMinutes;
   const curCrime = current.inputs.crimeIndex;
-  const [extra, setExtra] = useState(15);
-  const [safety, setSafety] = useState<Safety>('similar');
+  // Start from the user's goals: a commute limit or shorter commute, and safer areas if asked for.
+  const [extra, setExtra] = useState(() =>
+    profile?.maxCommute != null ? Math.max(-10, Math.min(45, Math.round((profile.maxCommute - curCommute) / 5) * 5)) : profile?.goals.includes('commute') ? -5 : 15,
+  );
+  const [safety, setSafety] = useState<Safety>(profile?.goals.includes('safety') ? 'safer' : 'similar');
 
   const maxCrime = safety === 'safer' ? curCrime : safety === 'similar' ? Math.max(curCrime * 1.2, curCrime + 15) : Infinity;
   const maxCommute = remote ? Infinity : curCommute + extra;

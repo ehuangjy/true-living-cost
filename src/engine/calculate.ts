@@ -1,4 +1,4 @@
-import { AREA_BY_ID, FARES, HUB_INDEX, UNIT_MULTIPLIER, type Area } from '../data/areas';
+import { AREA_BY_ID, FARES, HUB_INDEX, UNIT_MULTIPLIER, type Area, type UnitSize } from '../data/areas';
 import { HUBS } from '../data/hubs';
 import { annualIncomeTax } from './taxes';
 import type { Category, Household, LineItem, Scenario, ScenarioInputs, ScenarioResult } from './types';
@@ -24,11 +24,11 @@ function crossesHudson(area: Area, hubState: 'NY' | 'NJ' | 'HOME') {
 }
 
 /** Defaults for a scenario derived purely from the preset area + household. */
-export function areaDefaults(area: Area, hh: Household, isCurrent: boolean): ScenarioInputs {
+export function areaDefaults(area: Area, hh: Household, isCurrent: boolean, unitSize: UnitSize = hh.unitSize): ScenarioInputs {
   const hub = HUBS[hh.workHub];
   const idx = hh.workHub === 'REMOTE' ? -1 : HUB_INDEX[hh.workHub];
-  const rent = round5(area.rent1br * UNIT_MULTIPLIER[hh.unitSize]);
-  const sizeFactor = UNIT_MULTIPLIER[hh.unitSize];
+  const rent = round5(area.rent1br * UNIT_MULTIPLIER[unitSize]);
+  const sizeFactor = UNIT_MULTIPLIER[unitSize];
   return {
     hasCar: hh.hasCar || !!area.carNeeded,
     rent,
@@ -55,7 +55,7 @@ export function areaDefaults(area: Area, hh: Household, isCurrent: boolean): Sce
 
 export function resolveInputs(s: Scenario, hh: Household): ScenarioInputs {
   const area = AREA_BY_ID[s.areaId];
-  return { ...areaDefaults(area, hh, s.isCurrent), ...s.overrides };
+  return { ...areaDefaults(area, hh, s.isCurrent, s.unitSize ?? hh.unitSize), ...s.overrides };
 }
 
 /** Monthly transit spend for commute + other trips, honoring passes and the OMNY weekly cap. */

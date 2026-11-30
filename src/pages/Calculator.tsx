@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { AREAS, AREA_BY_ID, ASSUMPTIONS } from '../data/areas';
+import { AREAS, AREA_BY_ID, ASSUMPTIONS, type UnitSize } from '../data/areas';
 import { calculate } from '../engine/calculate';
 import { compare } from '../engine/compare';
 import type { Scenario } from '../engine/types';
@@ -13,13 +13,29 @@ import { SuggestionRow } from '../components/calc/SuggestionRow';
 import { Drawer } from '../components/calc/Drawer';
 import { MAX_ALTERNATIVES, newId, shareUrl, type AppState } from '../lib/state';
 import { usd } from '../lib/format';
+import { goalChecks, pickAlternatives, type Goal, type Profile } from '../lib/profile';
+
+const SHORT_SIZE: Record<UnitSize, string> = { studio: 'studio', '1br': '1BR', '2br': '2BR', '3br': '3BR' };
+const GOAL_PHRASE: Record<Goal, string> = {
+  save: 'spend less',
+  space: 'get more space',
+  commute: 'shorten your commute',
+  safety: 'live somewhere safer',
+  explore: 'see your options',
+};
+
+function joinWords(xs: string[]) {
+  return xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
+}
 
 interface Props {
   state: AppState;
   setState: React.Dispatch<React.SetStateAction<AppState>>;
+  /** Open the guided start to collect goals and context. */
+  onPersonalize: () => void;
 }
 
-export function Calculator({ state, setState }: Props) {
+export function Calculator({ state, setState, onPersonalize }: Props) {
   const [copied, setCopied] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showTable, setShowTable] = useState(false);
@@ -32,6 +48,20 @@ export function Calculator({ state, setState }: Props) {
   const best = comparisons.length ? comparisons.reduce((a, b) => (b.deltaMonthly < a.deltaMonthly ? b : a)) : null;
   const bestId = best && best.verdict === 'saves' ? best.result.scenario.id : null;
   const curName = AREA_BY_ID[current.scenario.areaId].name;
+  const profile = state.profile;
+  const checksFor = (id: string) => {
+    const c = comparisons.find((x) => x.result.scenario.id === id);
+    return c && profile ? goalChecks(c, current, profile, hh) : undefined;
+  };
+  const fitting = profile ? comparisons.filter((c) => goalChecks(c, current, profile, hh).every((g) => g.ok)) : [];
+  const sizesDiffer = scenarios.some((s) => s.unitSize && s.unitSize !== hh.unitSize);
+  const sizeOf = (s: Scenario) => SHORT_SIZE[s.unitSize ?? hh.unitSize];
+  const setProfile = (p: Profile) => setState((st) => ({ ...st, profile: p }));
+  const suggestForGoals = () => {
+    if (!profile) return;
+    const picks = pickAlternatives(current, hh, profile);
+    setState((st) => ({ ...st, scenarios: [st.scenarios.find((s) => s.isCurrent)!, ...picks.map((areaId) => ({ id: newId(), label: '', areaId, isCurrent: false, overrides: {} }))] }));
+  };
 
   const updateScenario = (s: Scenario) => setState((st) => ({ ...st, scenarios: st.scenarios.map((x) => (x.id === s.id ? s : x)) }));
   const removeScenario = (id: string) => {
@@ -67,6 +97,12 @@ export function Calculator({ state, setState }: Props) {
         <div className="container calc-hero-inner">
           <div>
             <h1>Your comparison</h1>
+            {profile && profile.goals.length > 0 && (
+              <p className="calc-goals">
+                You want to {joinWords(profile.goals.map((g) => GOAL_PHRASE[g] + (g === 'save' && profile.saveTarget ? ` (at least ${usd(profile.saveTarget)} a month)` : '')))}.{' '}
+                {comparisons.length > 0 && (fitting.length ? `${fitting.length} of ${comparisons.length} places below ${fitting.length === 1 ? 'fits' : 'fit'} every goal.` : 'None of the places below fits every goal yet.')}
+              </p>
+            )}
             <p className="calc-summary">
               {best && best.verdict === 'saves' ? (
                 <>
@@ -79,6 +115,15 @@ export function Calculator({ state, setState }: Props) {
                 <>Add a place to compare with {curName}.</>
               )}
             </p>
+            {!profile && (
+              <p className="personalize">
+                These results use typical numbers, not yours.{' '}
+                <button type="button" className="link-btn" onClick={onPersonalize}>
+                  Answer a few questions
+                </button>{' '}
+                to tailor them to your situation and goals.
+              </p>
+            )}
           </div>
           <div className="calc-actions">
             <DataStatus />
@@ -91,7 +136,7 @@ export function Calculator({ state, setState }: Props) {
 
       <div className="filter-strip">
         <div className="container">
-          <FilterBar hh={hh} current={current.scenario} onHousehold={(h) => setState((st) => ({ ...st, household: h }))} onCurrent={updateScenario} />
+          <FilterBar hh={hh} current={current.scenario} onHousehold={(h) => setState((st) => ({ ...st, household: h }))} onCurrent={updateScenario} profile={profile} onProfile={setProfile} onSuggest={suggestForGoals} />
         </div>
       </div>
 
@@ -115,6 +160,8 @@ export function Calculator({ state, setState }: Props) {
                   hh={hh}
                   comparison={comparisons.find((c) => c.result.scenario.id === r.scenario.id)}
                   isBest={r.scenario.id === bestId}
+                  checks={checksFor(r.scenario.id)}
+                  sizeLabel={sizesDiffer ? sizeOf(r.scenario) : undefined}
                   onEdit={() => setEditingId(r.scenario.id)}
                   onRemove={r.scenario.isCurrent ? undefined : () => removeScenario(r.scenario.id)}
                 />
@@ -146,7 +193,7 @@ export function Calculator({ state, setState }: Props) {
           {showTable && <LineItemTable results={results} hh={hh} />}
         </section>
 
-        <SuggestionRow current={current} hh={hh} comparedIds={scenarios.map((s) => s.areaId)} canAdd={canAdd} onAdd={(id) => addScenario(id)} />
+        <SuggestionRow current={current} hh={hh} profile={profile} comparedIds={scenarios.map((s) => s.areaId)} canAdd={canAdd} onAdd={(id) => addScenario(id)} />
 
         <section className="calc-section" aria-labelledby="how-calc-title">
           <h2 id="how-calc-title">How we calculate</h2>

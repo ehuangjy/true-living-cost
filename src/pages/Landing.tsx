@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { AREAS, AREA_BY_ID, HUB_INDEX } from '../data/areas';
-import { HUBS, type HubId } from '../data/hubs';
+import { HUBS } from '../data/hubs';
+import { GOAL_LABEL, type Answers, type Goal } from '../lib/profile';
 import { LIVE_SNAPSHOT } from '../data/live';
 import { PHOTOS, type Photo } from '../data/photos';
 import { calculate } from '../engine/calculate';
@@ -11,7 +12,6 @@ import {
   IconArrowRight,
   IconBasket,
   IconBox,
-  IconBriefcase,
   IconCar,
   IconChart,
   IconCompare,
@@ -24,7 +24,7 @@ import {
 
 interface Props {
   /** Open the calculator for this place, work location and optional picks. */
-  onStart: (currentId: string, hub: HubId, picks?: string[]) => void;
+  onStart: (answers: Answers) => void;
   onExample: () => void;
 }
 
@@ -46,8 +46,11 @@ function taxNote(areaId: string) {
 }
 
 export function Landing({ onStart, onExample }: Props) {
-  const [currentId, setCurrentId] = useState('uws');
-  const [hub, setHub] = useState<HubId>('MID');
+  const [currentId, setCurrentId] = useState('');
+  const [goal, setGoal] = useState<Goal>('save');
+  // Cards show the commute to Midtown; the guided start asks where you actually work.
+  const hub = 'MID' as const;
+  const start = (consider?: string[]) => onStart({ goals: [goal], currentId: currentId || undefined, consider });
   const rentAsOf = monthYear(LIVE_SNAPSHOT?.sources.rent.asOf);
   const regions = Array.from(new Set(AREAS.map((a) => a.region)));
 
@@ -88,7 +91,7 @@ export function Landing({ onStart, onExample }: Props) {
             className="search"
             onSubmit={(e) => {
               e.preventDefault();
-              onStart(currentId, hub);
+              start();
             }}
           >
             <label className="search-field" htmlFor="hero-current">
@@ -96,6 +99,7 @@ export function Landing({ onStart, onExample }: Props) {
               <span>
                 <small>Where do you live now?</small>
                 <select id="hero-current" value={currentId} onChange={(e) => setCurrentId(e.target.value)}>
+                  <option value="">Choose your neighborhood</option>
                   {regions.map((r) => (
                     <optgroup key={r} label={r}>
                       {AREAS.filter((a) => a.region === r).map((a) => (
@@ -106,23 +110,23 @@ export function Landing({ onStart, onExample }: Props) {
                 </select>
               </span>
             </label>
-            <label className="search-field" htmlFor="hero-hub">
-              <IconBriefcase size={20} />
+            <label className="search-field" htmlFor="hero-goal">
+              <IconCompare size={20} />
               <span>
-                <small>Where do you work?</small>
-                <select id="hero-hub" value={hub} onChange={(e) => setHub(e.target.value as HubId)}>
-                  {Object.values(HUBS).map((h) => (
-                    <option key={h.id} value={h.id}>{h.id === 'REMOTE' ? 'I work from home' : h.name}</option>
+                <small>What are you looking for?</small>
+                <select id="hero-goal" value={goal} onChange={(e) => setGoal(e.target.value as Goal)}>
+                  {(Object.keys(GOAL_LABEL) as Goal[]).map((g) => (
+                    <option key={g} value={g}>{GOAL_LABEL[g]}</option>
                   ))}
                 </select>
               </span>
             </label>
             <button type="submit" className="btn-primary btn-lg">
-              See my true cost
+              Get started
               <IconArrowRight size={18} />
             </button>
           </form>
-          <p className="hero-note">Free, no sign-up. {rentAsOf ? `Rents from Zillow data, ${rentAsOf}.` : ''}</p>
+          <p className="hero-note">A few quick questions, about 2 minutes. Free, no sign-up.{rentAsOf ? ` Rents from Zillow data, ${rentAsOf}.` : ''}</p>
         </div>
       </section>
 
@@ -133,20 +137,20 @@ export function Landing({ onStart, onExample }: Props) {
             <div>
               <h2 id="nb-title">Popular places to compare</h2>
               <p className="section-sub">
-                Typical 1-bedroom rent, and the commute to {hub === 'REMOTE' ? 'nowhere: you work from home' : HUBS[hub].name}.
+                Typical 1-bedroom rent, and the commute to {HUBS[hub].name}. Pick one to include it in your comparison.
               </p>
             </div>
-            <button type="button" className="link-btn" onClick={() => onStart(currentId, hub)}>
+            <button type="button" className="link-btn" onClick={() => start()}>
               Compare all 22 neighborhoods <IconArrowRight size={16} />
             </button>
           </div>
           <ul className="cards">
             {FEATURED.map((id) => {
               const a = AREA_BY_ID[id];
-              const minutes = hub === 'REMOTE' ? null : a.minutes[HUB_INDEX[hub as Exclude<HubId, 'REMOTE'>]];
+              const minutes = a.minutes[HUB_INDEX[hub]];
               return (
                 <li key={id}>
-                  <button type="button" className="card" onClick={() => onStart(currentId === id ? 'uws' : currentId, hub, [id])}>
+                  <button type="button" className="card" onClick={() => start([id])}>
                     <div className="card-media">
                       <Img photo={PHOTOS[id]} className="card-img" />
                       <span className="card-tag">{a.region}</span>
@@ -158,7 +162,7 @@ export function Landing({ onStart, onExample }: Props) {
                       </span>
                       <span className="card-name">{a.name}</span>
                       <span className="card-meta">
-                        {minutes != null && (
+                        {(
                           <span>
                             <IconTrain size={15} /> {minutes} min
                           </span>
@@ -251,13 +255,13 @@ export function Landing({ onStart, onExample }: Props) {
           <ol className="steps">
             <li>
               <span className="step-icon"><IconPin /></span>
-              <strong>Tell us where you live and work</strong>
-              <span>Start with your neighborhood and your office. Add your real rent if you know it.</span>
+              <strong>Tell us about today and your goals</strong>
+              <span>A few quick questions about your home, rent, work and what you want from a move.</span>
             </li>
             <li>
               <span className="step-icon"><IconCompare /></span>
-              <strong>Pick places you’re considering</strong>
-              <span>Choose up to four, or let us suggest places with a similar commute that cost less.</span>
+              <strong>Get places that fit</strong>
+              <span>We suggest neighborhoods that match your goals, and you can add any others you’re considering.</span>
             </li>
             <li>
               <span className="step-icon"><IconChart /></span>
@@ -321,7 +325,7 @@ export function Landing({ onStart, onExample }: Props) {
       <section className="cta-band" aria-labelledby="cta-title">
         <div className="container cta-inner">
           <h2 id="cta-title">Thinking about a move? Find out what it really costs.</h2>
-          <button type="button" className="btn-light btn-lg" onClick={() => onStart(currentId, hub)}>
+          <button type="button" className="btn-light btn-lg" onClick={() => start()}>
             Start comparing <IconArrowRight size={18} />
           </button>
         </div>

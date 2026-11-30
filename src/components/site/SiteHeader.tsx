@@ -1,15 +1,17 @@
 import { LogoMark } from './Icons';
 
-export type Route = 'home' | 'compare';
+export type Route = 'home' | 'start' | 'compare';
 
 interface Props {
   route: Route;
   go: (route: Route) => void;
   /** Scroll to a section on the home page (navigates home first if needed). */
   scrollTo: (id: string) => void;
+  /** Main call to action: the guided start, or straight to the comparison once it's done. */
+  onPrimary: () => void;
 }
 
-export function SiteHeader({ route, go, scrollTo }: Props) {
+export function SiteHeader({ route, go, scrollTo, onPrimary }: Props) {
   return (
     <header className="site-header">
       <div className="container site-header-inner">
@@ -40,7 +42,7 @@ export function SiteHeader({ route, go, scrollTo }: Props) {
             Our data
           </button>
         </nav>
-        <button type="button" className="btn-primary" onClick={() => go('compare')}>
+        <button type="button" className="btn-primary" onClick={onPrimary}>
           Start comparing
         </button>
       </div>

@@ -2,6 +2,7 @@ import { AREA_BY_ID, LIVE_INFO } from '../../data/areas';
 import { PHOTOS } from '../../data/photos';
 import type { Comparison } from '../../engine/compare';
 import type { Household, ScenarioResult } from '../../engine/types';
+import type { GoalCheck } from '../../lib/profile';
 import { usd } from '../../lib/format';
 import { IconCar, IconHome, IconLandmark, IconTrain } from '../site/Icons';
 
@@ -10,13 +11,17 @@ interface Props {
   comparison?: Comparison;
   hh: Household;
   isBest?: boolean;
+  /** How this place does against the user's goals. */
+  checks?: GoalCheck[];
+  /** Show the apartment size, when places differ in size. */
+  sizeLabel?: string;
   onEdit: () => void;
   onRemove?: () => void;
 }
 
 const TAX_SHORT = { NYC: 'NYC income tax', NY: 'No city income tax', YONKERS: 'Yonkers surcharge', NJ: 'No NYC income tax' } as const;
 
-export function PlaceCard({ result, comparison: c, hh, isBest, onEdit, onRemove }: Props) {
+export function PlaceCard({ result, comparison: c, hh, isBest, checks, sizeLabel, onEdit, onRemove }: Props) {
   const s = result.scenario;
   const area = AREA_BY_ID[s.areaId];
   const photo = PHOTOS[area.id];
@@ -52,10 +57,21 @@ export function PlaceCard({ result, comparison: c, hh, isBest, onEdit, onRemove 
           <p className="verdict-pill v-base">Your starting point</p>
         )}
 
+        {checks && checks.length > 0 && (
+          <ul className="goal-checks" aria-label="Your goals">
+            {checks.map((g) => (
+              <li key={g.goal} className={g.ok ? 'ok' : 'miss'}>
+                <span aria-hidden="true">{g.ok ? '✓' : '✕'}</span>
+                {g.label}
+              </li>
+            ))}
+          </ul>
+        )}
+
         <ul className="place-facts">
           <li>
             <IconHome size={16} />
-            <span>Rent {usd(inp.rent)}</span>
+            <span>Rent {usd(inp.rent)}{sizeLabel ? ` · ${sizeLabel}` : ''}</span>
             {rentIsLive && <span className="mini-live" title="Live estimate from Zillow rent data">live</span>}
             {'rent' in s.overrides && <span className="mini-yours">yours</span>}
           </li>

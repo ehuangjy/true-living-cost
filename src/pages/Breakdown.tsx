@@ -186,12 +186,12 @@ export function Breakdown({ state, onBack }: Props) {
         </div>
       ),
     },
-    { id: 'costs', nav: 'Monthly costs', title: 'What each place really costs', takeaway: costsTakeaway, body: <CostSkyline results={results} comparisons={comparisons} /> },
-    { id: 'changes', nav: 'What changes', title: 'What changes if you move', takeaway: changesTakeaway, body: <ChangesPanel comparisons={comparisons} /> },
+    { id: 'costs', nav: 'Costs', title: 'Costs', takeaway: costsTakeaway, body: <CostSkyline results={results} comparisons={comparisons} /> },
+    { id: 'changes', nav: 'Changes', title: 'Changes', takeaway: changesTakeaway, body: <ChangesPanel comparisons={comparisons} /> },
     {
       id: 'time',
-      nav: 'Commute & time',
-      title: 'The time it takes',
+      nav: 'Commute',
+      title: 'Commute',
       takeaway: timeTakeaway,
       body: remote ? (
         <p className="empty">No commute to compare.</p>
@@ -207,8 +207,8 @@ export function Breakdown({ state, onBack }: Props) {
     },
     {
       id: 'payback',
-      nav: 'Moving & payback',
-      title: 'When a move pays for itself',
+      nav: 'Payback',
+      title: 'Payback',
       takeaway: paybackTakeaway,
       body:
         n > 0 ? (
@@ -225,8 +225,8 @@ export function Breakdown({ state, onBack }: Props) {
     },
     {
       id: 'items',
-      nav: 'Every line item',
-      title: 'Every line item',
+      nav: 'Line items',
+      title: 'Line items',
       takeaway: itemsTakeaway,
       body: (
         <>

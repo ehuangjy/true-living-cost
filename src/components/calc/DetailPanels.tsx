@@ -1,7 +1,7 @@
 import { AREA_BY_ID } from '../../data/areas';
 import { PHOTOS } from '../../data/photos';
 import type { Comparison } from '../../engine/compare';
-import { CATEGORIES, CATEGORY_LABEL, type Household, type ScenarioResult } from '../../engine/types';
+import { CATEGORIES, CATEGORY_LABEL, type ScenarioResult } from '../../engine/types';
 import { usd, usdSigned } from '../../lib/format';
 
 /* The detailed views behind "See the full breakdown". */
@@ -61,85 +61,6 @@ export function ChangesPanel({ comparisons }: { comparisons: Comparison[] }) {
           );
         })}
       </div>
-    </>
-  );
-}
-
-/** Hours spent commuting each month, one bar per place. */
-export function TimePanel({ results, hh }: { results: ScenarioResult[]; hh: Household }) {
-  if (hh.workHub === 'REMOTE') return <p className="empty">You work from home, so there’s no commute to compare.</p>;
-  const max = Math.max(1, ...results.map((r) => r.commuteHoursPerMonth));
-  return (
-    <>
-      <p className="panel-lede">
-        Time spent getting to work and back each month, at {hh.officeDaysPerWeek} office day{hh.officeDaysPerWeek === 1 ? '' : 's'} a week.
-        {hh.countTimeAsMoney ? ` It’s counted in your totals at ${usd(hh.valueOfTime)} an hour.` : ` At ${usd(hh.valueOfTime)} an hour, it isn’t counted in your totals. You can change that under More.`}
-      </p>
-      <ul className="hbars">
-        {results.map((r) => (
-          <li key={r.scenario.id}>
-            <span className="hb-label">
-              {name(r)}
-              {r.scenario.isCurrent && <small> now</small>}
-            </span>
-            <span className="hb-track">
-              <span className="hb-bar" style={{ width: `${(r.commuteHoursPerMonth / max) * 100}%` }} />
-            </span>
-            <span className="hb-value">
-              <strong>{Math.round(r.commuteHoursPerMonth)} hr</strong> a month · {r.inputs.commuteMinutes} min each way
-            </span>
-          </li>
-        ))}
-      </ul>
-    </>
-  );
-}
-
-/** One-time moving costs against monthly savings, on a timeline the length of the planned stay. */
-export function PaybackPanel({ comparisons, hh }: { comparisons: Comparison[]; hh: Household }) {
-  if (comparisons.length === 0) return <p className="empty">Add a place to see how fast a move pays for itself.</p>;
-  const months = hh.yearsStaying * 12;
-  return (
-    <>
-      <p className="panel-lede">
-        Moving costs money up front. Each bar is your {hh.yearsStaying}-year stay: the grey part is the time spent earning back the move, the green part is time
-        you’re ahead.
-      </p>
-      <ul className="payback">
-        {comparisons.map((c) => {
-          const be = c.breakEvenMonths;
-          const pays = be != null && be <= months;
-          // deltaMonthly already spreads moving costs over the stay, so this is the net result after moving.
-          const net = -c.deltaMonthly * months;
-          return (
-            <li key={c.result.scenario.id}>
-              <div className="pb-head">
-                <strong>{name(c.result)}</strong>
-                <span>
-                  {usd(c.result.oneTimeTotal)} to move ·{' '}
-                  {pays ? (be! < 1 ? 'paid back within a month' : `paid back in ${Math.ceil(be!)} months`) : 'never pays back'}
-                </span>
-              </div>
-              <div className="pb-track" aria-hidden="true">
-                {pays ? (
-                  <>
-                    <span className="pb-repay" style={{ width: `${Math.max(1.5, (Math.ceil(be!) / months) * 100)}%` }} />
-                    <span className="pb-ahead" />
-                  </>
-                ) : (
-                  <span className="pb-behind" />
-                )}
-              </div>
-              <div className="pb-foot">
-                <span>Move</span>
-                <span className={net >= 0 ? 'good' : 'bad'}>
-                  {net >= 0 ? `${usd(net)} ahead` : `${usd(net)} behind`} after {hh.yearsStaying} year{hh.yearsStaying > 1 ? 's' : ''}
-                </span>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
     </>
   );
 }

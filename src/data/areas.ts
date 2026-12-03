@@ -84,9 +84,10 @@ export const AREA_BY_ID: Record<string, Area> = Object.fromEntries(AREAS.map((a)
 /** Which numbers are live, from where, and what the built-in estimate was. */
 export const LIVE_INFO: Record<string, AreaLiveInfo> = live.info;
 
-export type UnitSize = 'studio' | '1br' | '2br' | '3br';
-export const UNIT_MULTIPLIER: Record<UnitSize, number> = { studio: 0.82, '1br': 1, '2br': 1.38, '3br': 1.75 };
-export const UNIT_LABEL: Record<UnitSize, string> = { studio: 'Studio', '1br': '1 bedroom', '2br': '2 bedrooms', '3br': '3 bedrooms' };
+export type UnitSize = 'room' | 'studio' | '1br' | '2br' | '3br';
+/** Rent relative to a 1BR. A private room in a shared apartment is about half. */
+export const UNIT_MULTIPLIER: Record<UnitSize, number> = { room: 0.5, studio: 0.82, '1br': 1, '2br': 1.38, '3br': 1.75 };
+export const UNIT_LABEL: Record<UnitSize, string> = { room: 'Room in a shared apartment', studio: 'Studio', '1br': '1 bedroom', '2br': '2 bedrooms', '3br': '3 bedrooms' };
 
 /** Fare constants used by the engine. */
 export const FARES = {
@@ -109,5 +110,9 @@ export const ASSUMPTIONS: { topic: string; detail: string }[] = [
   { topic: 'Safety (live for NYC)', detail: 'NYC neighborhoods: felonies reported to the NYPD within 1 km of the neighborhood center this year (NYC Open Data), compared with the other NYC areas here. The ratio is square-root compressed, because busy commercial blocks log many incidents against visitors rather than residents. New Jersey and Westchester still use built-in estimates on the same scale. The index drives an expected-loss estimate (theft, deductibles, package losses) and a safety-extras allowance.' },
   { topic: 'Everyday prices', detail: 'Price index scales your groceries/household/dining budget (NYC average = 100). About half of that spending is assumed taxable at the local sales-tax rate.' },
   { topic: 'Moving & fees', detail: 'One-time costs (movers, broker fee, deposit) are spread over how long you plan to stay. Since NYC’s FARE Act (2025), tenants generally don’t pay the landlord’s broker — override if you hire your own.' },
+  { topic: 'Rooms and short stays', detail: 'A private room in a shared apartment is priced at about half a 1-bedroom, with a share of the utilities. For stays under 6 months, where you live doesn’t change which state or city taxes your pay, so income tax is left out of the comparison, and moving is priced as a light move (about $400).' },
+  { topic: 'Moving here', detail: 'If you don’t live in the New York area yet, every place is compared with a starting point: a neighborhood you name, or the one with the shortest commute to your work. Moving costs apply to every option, since you’re moving either way.' },
+  { topic: 'Nights out', detail: 'Each night out adds a trip into Midtown and the trip home after midnight. That’s a $3 fare where the subway, PATH or Staten Island Ferry runs all night, and an estimated rideshare or late train elsewhere (about $15 to $75).' },
+  { topic: 'Neighborhood guide', detail: 'The 1-to-5 ratings for nightlife, restaurants, parks, arts and quiet, and the one-line descriptions, are our own editorial judgment rather than measured data. Use them as a starting point and visit before you decide.' },
   { topic: 'Time', detail: 'Commute time is shown in hours and valued at your “value of time” rate. It is kept separate from cash costs unless you turn on “count time as money”.' },
 ];

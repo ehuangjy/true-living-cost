@@ -13,10 +13,12 @@ import { recurringMonthly } from '../engine/compare';
 import { useComparison } from '../lib/useComparison';
 import type { AppState } from '../lib/state';
 import { usd, usdSigned } from '../lib/format';
+import { useBaseline } from '../lib/baselineContext';
 
 interface Props {
   state: AppState;
   onBack: () => void;
+  onOpenPlace: (areaId: string) => void;
 }
 
 interface Slide {
@@ -28,7 +30,8 @@ interface Slide {
 }
 
 /** The full detail behind the calculator's summary, presented one category per screen. */
-export function Breakdown({ state, onBack }: Props) {
+export function Breakdown({ state, onBack, onOpenPlace }: Props) {
+  const base = useBaseline();
   const { hh, results, current, comparisons, best } = useComparison(state);
   const [active, setActive] = useState(0);
   const [itemsView, setItemsView] = useState<'receipts' | 'itemized' | 'table'>('receipts');
@@ -162,7 +165,7 @@ export function Breakdown({ state, onBack }: Props) {
           </button>
           <h1>Full breakdown</h1>
           <p className="intro-lede">
-            <strong>{curName}</strong>, where you live now, against {n} place{n === 1 ? '' : 's'}. Five short views, one at a time.
+            <strong>{curName}</strong>, {base.phrase}, against {n} place{n === 1 ? '' : 's'}. Five short views, one at a time. Click a place to see its own page.
           </p>
           <ul className="intro-places">
             {results.map((r) => {
@@ -170,11 +173,12 @@ export function Breakdown({ state, onBack }: Props) {
               const photo = PHOTOS[r.scenario.areaId];
               return (
                 <li key={r.scenario.id} className={r.scenario.isCurrent ? 'is-now' : ''}>
+                  <button type="button" className="intro-open" onClick={() => onOpenPlace(r.scenario.areaId)} aria-label={`See ${name(r.scenario.areaId)}`} />
                   {photo ? <img src={photo.src} alt={photo.alt} /> : <div className="img-fallback" aria-hidden="true" />}
                   <strong title={name(r.scenario.areaId)}>{name(r.scenario.areaId)}</strong>
                   <span>
                     {usd(r.monthly)}/mo
-                    {r.scenario.isCurrent ? <small> now</small> : c && c.verdict !== 'wash' ? <em className={c.deltaMonthly < 0 ? 'good' : 'bad'}> {c.deltaMonthly < 0 ? `−${usd(c.deltaMonthly)}` : `+${usd(c.deltaMonthly)}`}</em> : null}
+                    {r.scenario.isCurrent ? <small> {base.short}</small> : c && c.verdict !== 'wash' ? <em className={c.deltaMonthly < 0 ? 'good' : 'bad'}> {c.deltaMonthly < 0 ? `−${usd(c.deltaMonthly)}` : `+${usd(c.deltaMonthly)}`}</em> : null}
                   </span>
                 </li>
               );

@@ -18,11 +18,21 @@ interface Props {
 }
 
 const SHORT_HUB: Record<HubId, string> = { MID: 'Midtown', FIDI: 'FiDi', DTBK: 'Downtown Brooklyn', LIC: 'Long Island City', JC: 'Jersey City', NWK: 'Newark', REMOTE: 'From home' };
+const STAYS = [
+  { value: 0.25, label: '3 months' },
+  { value: 0.5, label: '6 months' },
+  { value: 1, label: '1 year' },
+  { value: 2, label: '2 years' },
+  { value: 3, label: '3 years' },
+  { value: 5, label: '5 years' },
+];
+const SIZE_SHORT: Record<UnitSize, string> = { room: 'Shared room', studio: 'Studio', '1br': '1 bedroom', '2br': '2 bedrooms', '3br': '3 bedrooms' };
 const k = (n: number) => (n >= 1000 ? `$${Math.round(n / 1000)}k` : `$${n}`);
 
 /** The household settings, as a row of filter chips like a listings site. */
 export function FilterBar({ hh, current, onHousehold, onCurrent, profile, onProfile, onSuggest }: Props) {
   const set = <K extends keyof Household>(key: K, v: Household[K]) => onHousehold({ ...hh, [key]: v });
+  const newcomer = profile?.mode === 'newcomer';
   const area = AREA_BY_ID[current.areaId];
   const estRent = areaDefaults(area, hh, true, current.unitSize ?? hh.unitSize).rent;
   const remote = hh.workHub === 'REMOTE';
@@ -72,7 +82,7 @@ export function FilterBar({ hh, current, onHousehold, onCurrent, profile, onProf
         </button>
       </Popover>
 
-      <Popover label="Live in" summary={area.name}>
+      <Popover label={newcomer ? 'Start' : 'Live in'} summary={area.name}>
         <div className="field">
           <label htmlFor="fb-area"><span>Neighborhood</span></label>
           <select id="fb-area" value={current.areaId} onChange={(e) => onCurrent({ ...current, areaId: e.target.value, overrides: {} })}>
@@ -86,7 +96,7 @@ export function FilterBar({ hh, current, onHousehold, onCurrent, profile, onProf
           </select>
         </div>
         <NumField
-          label="Your rent"
+          label={newcomer ? 'Rent there' : 'Your rent'}
           prefix="$"
           suffix="/mo"
           step={25}
@@ -120,7 +130,7 @@ export function FilterBar({ hh, current, onHousehold, onCurrent, profile, onProf
         {!remote && <NumField label="Days in the office each week" min={0} max={7} value={hh.officeDaysPerWeek} onChange={(v) => set('officeDaysPerWeek', v)} />}
       </Popover>
 
-      <Popover label="Income" summary={`${k(hh.income)}, ${hh.filing === 'single' ? 'single' : 'married'}`}>
+      <Popover label={profile?.reason === 'internship' ? 'Pay' : 'Income'} summary={profile?.reason === 'internship' ? `$${+(hh.income / 12000).toFixed(1)}k/mo` : `${k(hh.income)}, ${hh.filing === 'single' ? 'single' : 'married'}`}>
         <NumField label="Household income per year" prefix="$" step={5000} value={hh.income} onChange={(v) => set('income', v)} hint="Used for state and city income tax" />
         <div className="field">
           <label htmlFor="fb-filing"><span>Tax filing</span></label>
@@ -131,7 +141,7 @@ export function FilterBar({ hh, current, onHousehold, onCurrent, profile, onProf
         </div>
       </Popover>
 
-      <Popover label="Size" summary={current.unitSize && current.unitSize !== hh.unitSize ? `${UNIT_LABEL[current.unitSize]} → ${UNIT_LABEL[hh.unitSize]}` : UNIT_LABEL[hh.unitSize]}>
+      <Popover label="Size" summary={current.unitSize && current.unitSize !== hh.unitSize ? `${SIZE_SHORT[current.unitSize]} → ${SIZE_SHORT[hh.unitSize]}` : SIZE_SHORT[hh.unitSize]}>
         {current.unitSize && current.unitSize !== hh.unitSize && <p className="popover-note">Your current home is a {UNIT_LABEL[current.unitSize].toLowerCase()}. Places you compare are priced at the size you pick here.</p>}
         <div className="radio-list" role="radiogroup" aria-label="Apartment size">
           {(Object.keys(UNIT_LABEL) as UnitSize[]).map((u) => (
@@ -167,7 +177,16 @@ export function FilterBar({ hh, current, onHousehold, onCurrent, profile, onProf
       <Popover label="More" summary="" align="right">
         <NumField label="Groceries, household and dining" prefix="$" suffix="/mo" step={50} value={hh.everydaySpend} onChange={(v) => set('everydaySpend', v)} hint="At typical NYC prices" />
         <NumField label="Other transit rides per week" value={hh.otherTripsPerWeek} onChange={(v) => set('otherTripsPerWeek', v)} hint="Errands and nights out" />
-        <NumField label="Years you plan to stay" min={1} max={10} value={hh.yearsStaying} onChange={(v) => set('yearsStaying', Math.max(1, v))} hint="Moving costs are spread over this time" />
+        <div className="field">
+          <label htmlFor="fb-stay"><span>How long you’ll stay</span></label>
+          <select id="fb-stay" value={hh.yearsStaying} onChange={(e) => set('yearsStaying', Number(e.target.value))}>
+            {STAYS.concat(STAYS.some((x) => x.value === hh.yearsStaying) ? [] : [{ value: hh.yearsStaying, label: `${hh.yearsStaying} years` }]).map((x) => (
+              <option key={x.value} value={x.value}>{x.label}</option>
+            ))}
+          </select>
+          <small className="hint">Moving costs are spread over this time. Under 6 months, income tax is left out.</small>
+        </div>
+        <NumField label="Nights out a month" min={0} max={31} value={hh.nightsOutPerMonth ?? 0} onChange={(v) => set('nightsOutPerMonth', v)} hint="Adds the trip in and the ride home after midnight" />
         <NumField label="What an hour of your time is worth" prefix="$" suffix="/hr" step={5} value={hh.valueOfTime} onChange={(v) => set('valueOfTime', v)} />
         <label className="switch-row">
           <input type="checkbox" role="switch" checked={hh.countTimeAsMoney} onChange={(e) => set('countTimeAsMoney', e.target.checked)} />

@@ -1,5 +1,6 @@
 import { AREA_BY_ID, FARES, HUB_INDEX, UNIT_MULTIPLIER, type Area, type UnitSize } from '../data/areas';
 import { HUBS } from '../data/hubs';
+import { LIFESTYLE } from '../data/lifestyle';
 import { annualIncomeTax } from './taxes';
 import type { Category, Household, LineItem, Scenario, ScenarioInputs, ScenarioResult } from './types';
 
@@ -10,6 +11,13 @@ export const BASE_CRIME_LOSS_PER_YEAR = 240;
 export const DEPOSIT_YIELD = 0.04;
 
 const round5 = (n: number) => Math.round(n / 5) * 5;
+
+/** Stays shorter than this don't change which state or city taxes you, so income tax is left out. */
+export const SHORT_STAY_MONTHS = 6;
+export const stayMonths = (hh: Household) => Math.max(1, Math.round(hh.yearsStaying * 12));
+export const isShortStay = (hh: Household) => stayMonths(hh) < SHORT_STAY_MONTHS;
+/** Typical one-time moving cost: movers for a long stay, a few rides with suitcases for a short one. */
+export const movingCostFor = (hh: Household) => (isShortStay(hh) ? 400 : 2000);
 
 /**
  * Above-average-crime areas get a default allowance for things people actually buy there:
@@ -32,7 +40,8 @@ export function areaDefaults(area: Area, hh: Household, isCurrent: boolean, unit
   return {
     hasCar: hh.hasCar || !!area.carNeeded,
     rent,
-    utilities: round5(area.utilities * (0.7 + 0.3 * sizeFactor)),
+    // A room's share of a shared apartment's utilities.
+    utilities: round5(area.utilities * (unitSize === 'room' ? 0.5 : 0.7 + 0.3 * sizeFactor)),
     laundry: area.laundry,
     renterInsurance: area.renterInsurance,
     carInsurance: area.carInsurance,
@@ -47,7 +56,7 @@ export function areaDefaults(area: Area, hh: Household, isCurrent: boolean, unit
     priceIndex: area.priceIndex,
     crimeIndex: area.crimeIndex,
     securityExtras: suggestedSecurityExtras(area.crimeIndex),
-    movingCost: isCurrent ? 0 : 2000,
+    movingCost: isCurrent && !hh.newcomer ? 0 : movingCostFor(hh),
     brokerFee: 0,
     driveToll: crossesHudson(area, hub.state) ? FARES.hudsonToll : area.id === 'stgeorge' && idx >= 0 ? FARES.verrazzanoToll : 0,
   };
@@ -104,6 +113,12 @@ export function calculate(s: Scenario, hh: Household): ScenarioResult {
     add('transport', 'Gas, maintenance & registration', hh.carRunning);
     add('transport', 'Home parking', inp.parking);
   }
+  const nights = hh.nightsOutPerMonth ?? 0;
+  if (nights > 0) {
+    const area = AREA_BY_ID[s.areaId];
+    const into = area.fares[HUB_INDEX.MID];
+    add('transport', 'Nights out: trips in and home late', nights * (into + (LIFESTYLE[area.id]?.lateNightHome ?? into)));
+  }
   if (driving) {
     const days = hh.officeDaysPerWeek * WEEKS_PER_MONTH;
     add('transport', 'Tolls', days * inp.driveToll);
@@ -111,9 +126,11 @@ export function calculate(s: Scenario, hh: Household): ScenarioResult {
     add('transport', 'Parking at work', days * hub.dailyParking);
   }
 
-  // Taxes
-  const tax = annualIncomeTax(hh.income, hh.filing, inp.tax, hub.state);
-  for (const p of tax.parts) add('taxes', p.label, p.amount / 12);
+  // Taxes (left out for short stays, where they're the same wherever you live)
+  if (!isShortStay(hh)) {
+    const tax = annualIncomeTax(hh.income, hh.filing, inp.tax, hub.state);
+    for (const p of tax.parts) add('taxes', p.label, p.amount / 12);
+  }
 
   // Everyday living
   const everyday = hh.everydaySpend * (inp.priceIndex / 100);
@@ -125,10 +142,10 @@ export function calculate(s: Scenario, hh: Household): ScenarioResult {
   add('safety', 'Security extras', inp.securityExtras);
 
   // One-time, spread over the stay
-  const months = Math.max(1, hh.yearsStaying * 12);
+  const months = stayMonths(hh);
   const oneTimeTotal = inp.movingCost + inp.brokerFee;
   add('oneTime', 'Moving & broker fee', oneTimeTotal / months);
-  if (!s.isCurrent) add('oneTime', 'Deposit opportunity cost', (inp.rent * DEPOSIT_YIELD) / 12);
+  if (!s.isCurrent || hh.newcomer) add('oneTime', 'Deposit opportunity cost', (inp.rent * DEPOSIT_YIELD) / 12);
 
   const byCategory = { housing: 0, transport: 0, taxes: 0, living: 0, safety: 0, oneTime: 0 } as Record<Category, number>;
   for (const it of items) byCategory[it.category] += it.monthly;

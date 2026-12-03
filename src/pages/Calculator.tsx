@@ -14,8 +14,9 @@ import { MAX_ALTERNATIVES, newId, shareUrl, type AppState } from '../lib/state';
 import { usd } from '../lib/format';
 import { useComparison } from '../lib/useComparison';
 import { GOAL_LABEL, goalChecks, pickAlternatives, type Goal, type Profile } from '../lib/profile';
+import { useBaseline } from '../lib/baselineContext';
 
-const SHORT_SIZE: Record<UnitSize, string> = { studio: 'studio', '1br': '1BR', '2br': '2BR', '3br': '3BR' };
+const SHORT_SIZE: Record<UnitSize, string> = { room: 'room', studio: 'studio', '1br': '1BR', '2br': '2BR', '3br': '3BR' };
 
 function goalDetail(g: Goal, p: Profile): string {
   if (g === 'save' && p.saveTarget) return `at least ${usd(p.saveTarget)}/mo`;
@@ -44,9 +45,11 @@ interface Props {
   onPersonalize: () => void;
   /** Open the full breakdown page. */
   onBreakdown: () => void;
+  onOpenPlace: (areaId: string) => void;
 }
 
-export function Calculator({ state, setState, onPersonalize, onBreakdown }: Props) {
+export function Calculator({ state, setState, onPersonalize, onBreakdown, onOpenPlace }: Props) {
+  const base = useBaseline();
   const [copied, setCopied] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const summaryRef = useRef<HTMLElement>(null);
@@ -109,7 +112,7 @@ export function Calculator({ state, setState, onPersonalize, onBreakdown }: Prop
             <p className="calc-lede">
               {n ? (
                 <>
-                  <strong>{curName}</strong>, where you live now, against {n} place{n > 1 ? 's' : ''}.
+                  <strong>{curName}</strong>, {base.phrase}, against {n} place{n > 1 ? 's' : ''}.
                   {profile && profile.goals.length > 0 && <> {fitting.length ? `${fitting.length} ${fitting.length === 1 ? 'fits' : 'fit'} every goal.` : 'None fits every goal yet.'}</>}
                 </>
               ) : (
@@ -178,6 +181,7 @@ export function Calculator({ state, setState, onPersonalize, onBreakdown }: Prop
                   sizeLabel={sizesDiffer ? sizeOf(r.scenario) : undefined}
                   onEdit={() => setEditingId(r.scenario.id)}
                   onRemove={r.scenario.isCurrent ? undefined : () => removeScenario(r.scenario.id)}
+                  onOpen={() => onOpenPlace(r.scenario.areaId)}
                 />
               </li>
             ))}
@@ -186,7 +190,7 @@ export function Calculator({ state, setState, onPersonalize, onBreakdown }: Prop
                 <button type="button" className="add-place" onClick={() => addScenario(undefined, true)}>
                   <span className="add-icon" aria-hidden="true">+</span>
                   <strong>Add a place</strong>
-                  <span>Compare up to {MAX_ALTERNATIVES} neighborhoods with where you live now.</span>
+                  <span>Compare up to {MAX_ALTERNATIVES} neighborhoods with {base.phrase}.</span>
                 </button>
               </li>
             )}
@@ -205,7 +209,7 @@ export function Calculator({ state, setState, onPersonalize, onBreakdown }: Prop
 
       <section className="band" aria-label="Suggestions">
         <div className="container">
-          <SuggestionRow current={current} hh={hh} profile={profile} comparedIds={scenarios.map((s) => s.areaId)} canAdd={canAdd} onAdd={(id) => addScenario(id)} icon={<IconSpark size={20} />} />
+          <SuggestionRow current={current} hh={hh} profile={profile} comparedIds={scenarios.map((s) => s.areaId)} canAdd={canAdd} onAdd={(id) => addScenario(id)} onOpen={onOpenPlace} icon={<IconSpark size={20} />} />
         </div>
       </section>
 
@@ -227,7 +231,7 @@ export function Calculator({ state, setState, onPersonalize, onBreakdown }: Prop
         open={!!editing}
         onClose={closeEditor}
         title={editing ? AREA_BY_ID[editing.scenario.areaId].name : ''}
-        subtitle={editing?.scenario.isCurrent ? 'Where you live now' : 'Edit the numbers for this place'}
+        subtitle={editing?.scenario.isCurrent ? base.tag : 'Edit the numbers for this place'}
         footer={
           editing && (
             <>

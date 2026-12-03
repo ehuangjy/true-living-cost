@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AREAS } from '../data/areas';
+import { lifestyleMatch } from '../data/lifestyle';
 import { calculate } from '../engine/calculate';
 import { compare } from '../engine/compare';
 import { buildStateFromAnswers, currentScenarioFrom, goalChecks, householdFrom, insightsFor, pickAlternatives, profileFrom, type Answers } from './profile';
@@ -106,5 +107,54 @@ describe('goal checks and insights', () => {
     const lines = insightsFor(cur, hh, profileFrom(base));
     expect(lines[0]).toMatch(/Rent takes about 42% of your income/);
     expect(lines.some((l) => l.includes('NYC city income tax'))).toBe(true);
+  });
+});
+
+describe('newcomers and lifestyle', () => {
+  const intern: Answers = {
+    goals: ['save'],
+    living: 'moving',
+    reason: 'internship',
+    bedrooms: 'room',
+    reference: null,
+    who: 'roommates',
+    hub: 'FIDI',
+    days: 5,
+    income: 50000,
+    car: 'no',
+    likes: ['nightlife', 'dining'],
+    nightsOut: 6,
+    saveTarget: null,
+    years: 0.25,
+  };
+
+  it('starts a newcomer with no neighborhood in mind from the one closest to work', () => {
+    const state = buildStateFromAnswers(intern);
+    const ref = state.scenarios[0];
+    expect(ref.areaId).toBe('fidi'); // 8 min to FiDi, the shortest
+    expect(state.household.newcomer).toBe(true);
+    expect(state.household.unitSize).toBe('room');
+    expect(state.profile?.mode).toBe('newcomer');
+  });
+
+  it('a summer stay has no income tax and the same small moving cost everywhere', () => {
+    const state = buildStateFromAnswers(intern);
+    for (const s of state.scenarios) {
+      const r = calculate(s, state.household);
+      expect(r.byCategory.taxes).toBe(0);
+      expect(r.oneTimeTotal).toBe(400);
+    }
+  });
+
+  it('favors places that match what they want nearby', () => {
+    const state = buildStateFromAnswers({ ...intern, goals: ['explore'] });
+    const picks = state.scenarios.slice(1).map((s) => s.areaId);
+    for (const id of picks) expect(lifestyleMatch(id, ['nightlife', 'dining'])).toBeGreaterThanOrEqual(3.5);
+  });
+
+  it('uses the neighborhood a newcomer named as the starting point', () => {
+    const state = buildStateFromAnswers({ ...intern, reference: 'astoria' });
+    expect(state.scenarios[0].areaId).toBe('astoria');
+    expect(state.scenarios.slice(1).map((s) => s.areaId)).not.toContain('astoria');
   });
 });

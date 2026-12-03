@@ -5,6 +5,7 @@ import type { Household, ScenarioResult } from '../../engine/types';
 import type { GoalCheck } from '../../lib/profile';
 import { usd } from '../../lib/format';
 import { IconHome, IconLandmark, IconTrain } from '../site/Icons';
+import { useBaseline } from '../../lib/baselineContext';
 
 interface Props {
   result: ScenarioResult;
@@ -17,12 +18,15 @@ interface Props {
   sizeLabel?: string;
   onEdit: () => void;
   onRemove?: () => void;
+  /** Open this neighborhood's page. */
+  onOpen: () => void;
 }
 
 const GOAL_SHORT = { save: 'Savings', space: 'Space', commute: 'Commute', safety: 'Safety', explore: 'Explore' } as const;
 const CITY_TAX = { NYC: 'NYC', NY: 'None', YONKERS: 'Yonkers', NJ: 'None' } as const;
 
-export function PlaceCard({ result, comparison: c, hh, isBest, checks, sizeLabel, onEdit, onRemove }: Props) {
+export function PlaceCard({ result, comparison: c, hh, isBest, checks, sizeLabel, onEdit, onRemove, onOpen }: Props) {
+  const base = useBaseline();
   const s = result.scenario;
   const area = AREA_BY_ID[s.areaId];
   const photo = PHOTOS[area.id];
@@ -34,8 +38,10 @@ export function PlaceCard({ result, comparison: c, hh, isBest, checks, sizeLabel
   return (
     <article className={`place${s.isCurrent ? ' is-current' : ''}${isBest ? ' is-best' : ''}`}>
       <div className="place-media">
-        {photo ? <img src={photo.src} alt={photo.alt} loading="lazy" decoding="async" /> : <div className="img-fallback" aria-hidden="true" />}
-        <span className={`place-tag${s.isCurrent ? ' is-now' : ''}`}>{s.isCurrent ? 'Where you live now' : isBest ? 'Best value' : area.region}</span>
+        <button type="button" className="place-open" onClick={onOpen} aria-label={`See ${area.name}`}>
+          {photo ? <img src={photo.src} alt={photo.alt} loading="lazy" decoding="async" /> : <div className="img-fallback" aria-hidden="true" />}
+        </button>
+        <span className={`place-tag${s.isCurrent ? ' is-now' : ''}`}>{s.isCurrent ? base.tag : isBest ? 'Best value' : area.region}</span>
         {onRemove && (
           <button type="button" className="place-remove" onClick={onRemove} aria-label={`Remove ${area.name}`}>
             ×
@@ -44,7 +50,11 @@ export function PlaceCard({ result, comparison: c, hh, isBest, checks, sizeLabel
       </div>
 
       <div className="place-body">
-        <h3 title={area.name}>{area.name}</h3>
+        <h3 title={area.name}>
+          <button type="button" className="place-name" onClick={onOpen}>
+            {area.name}
+          </button>
+        </h3>
         <div className="place-price">
           <strong>{usd(result.monthly)}</strong>
           <span>/mo, all in</span>
@@ -55,7 +65,7 @@ export function PlaceCard({ result, comparison: c, hh, isBest, checks, sizeLabel
             {c.verdict === 'saves' ? `Saves ${usd(c.deltaMonthly)}/mo` : c.verdict === 'costs' ? `${usd(c.deltaMonthly)}/mo more` : 'About the same'}
           </p>
         ) : (
-          <p className="verdict-pill v-base">Your starting point</p>
+          <p className="verdict-pill v-base">{base.short === 'now' ? 'Your starting point' : 'Compared from here'}</p>
         )}
 
         <dl className="stat-row">
@@ -86,10 +96,12 @@ export function PlaceCard({ result, comparison: c, hh, isBest, checks, sizeLabel
       </div>
 
       <div className="place-foot">
-        <button type="button" className="btn-ghost" onClick={onEdit}>
-          Edit details{edited > 0 ? ` · ${edited} changed` : ''}
+        <button type="button" className="btn-ghost" onClick={onOpen}>
+          See neighborhood
         </button>
-        {inp.hasCar && <span className="car-note">Car included</span>}
+        <button type="button" className="btn-ghost muted-ghost" onClick={onEdit}>
+          Edit numbers{edited > 0 ? ` · ${edited}` : ''}
+        </button>
       </div>
     </article>
   );

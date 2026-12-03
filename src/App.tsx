@@ -5,21 +5,34 @@ import { Landing } from './pages/Landing';
 import { GuidedStart } from './pages/GuidedStart';
 import { Calculator } from './pages/Calculator';
 import { Breakdown } from './pages/Breakdown';
-import { DEFAULT_STATE, loadState, saveState, type AppState } from './lib/state';
+import { Neighborhood } from './pages/Neighborhood';
+import { AREA_BY_ID } from './data/areas';
+import { DEFAULT_STATE, MAX_ALTERNATIVES, loadState, newId, saveState, type AppState } from './lib/state';
 import type { Answers } from './lib/profile';
+import { BaselineContext } from './lib/baselineContext';
+import { baselineWords } from './lib/reasons';
 
 const ROUTES: Route[] = ['start', 'compare', 'breakdown'];
-const routeFromHash = (): Route => ROUTES.find((r) => window.location.hash === `#${r}`) ?? 'home';
+/** Neighborhood pages live at #place-<area id>. */
+const placeFromHash = () => {
+  const id = window.location.hash.startsWith('#place-') ? window.location.hash.slice(7) : '';
+  return AREA_BY_ID[id] ? id : null;
+};
+const routeFromHash = (): Route => (placeFromHash() ? 'place' : ROUTES.find((r) => window.location.hash === `#${r}`) ?? 'home');
 
 export default function App() {
   const [route, setRoute] = useState<Route>(routeFromHash);
+  const [placeId, setPlaceId] = useState<string | null>(placeFromHash);
   const [state, setState] = useState<AppState>(loadState);
   const [startWith, setStartWith] = useState<Answers>({ goals: [] });
   const [pendingScroll, setPendingScroll] = useState<string | null>(null);
 
   useEffect(() => saveState(state), [state]);
   useEffect(() => {
-    const onHash = () => setRoute(routeFromHash());
+    const onHash = () => {
+      setRoute(routeFromHash());
+      setPlaceId(placeFromHash());
+    };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
@@ -36,6 +49,18 @@ export default function App() {
     setRoute(r);
     window.scrollTo({ top: 0 });
   };
+  const openPlace = (id: string) => {
+    window.location.hash = `place-${id}`;
+    setPlaceId(id);
+    setRoute('place');
+    window.scrollTo({ top: 0 });
+  };
+  const addPlace = (id: string) =>
+    setState((st) =>
+      st.scenarios.some((s) => s.areaId === id) || st.scenarios.filter((s) => !s.isCurrent).length >= MAX_ALTERNATIVES
+        ? st
+        : { ...st, scenarios: [...st.scenarios, { id: newId(), label: '', areaId: id, isCurrent: false, overrides: {} }] },
+    );
   const scrollTo = (id: string) => {
     if (route !== 'home') go('home');
     setPendingScroll(id);
@@ -47,7 +72,7 @@ export default function App() {
   };
 
   return (
-    <>
+    <BaselineContext.Provider value={baselineWords(state.profile)}>
       <SiteHeader route={route} go={go} scrollTo={scrollTo} onPrimary={() => (state.profile ? go('compare') : startGuided())} />
       {route === 'home' && (
         <Landing
@@ -70,9 +95,10 @@ export default function App() {
           onSkip={() => go('compare')}
         />
       )}
-      {route === 'compare' && <Calculator state={state} setState={setState} onPersonalize={() => startGuided()} onBreakdown={() => go('breakdown')} />}
-      {route === 'breakdown' && <Breakdown state={state} onBack={() => go('compare')} />}
+      {route === 'compare' && <Calculator state={state} setState={setState} onPersonalize={() => startGuided()} onBreakdown={() => go('breakdown')} onOpenPlace={openPlace} />}
+      {route === 'breakdown' && <Breakdown state={state} onBack={() => go('compare')} onOpenPlace={openPlace} />}
+      {route === 'place' && placeId && <Neighborhood key={placeId} state={state} areaId={placeId} onBack={() => go('compare')} onAdd={addPlace} onOpenPlace={openPlace} />}
       <SiteFooter go={go} scrollTo={scrollTo} />
-    </>
+    </BaselineContext.Provider>
   );
 }

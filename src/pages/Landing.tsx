@@ -101,7 +101,7 @@ export function Landing({ onStart, onExample, onOpenCalculator }: Props) {
               <span>
                 <small>Where do you live now?</small>
                 <select id="hero-current" value={currentId} onChange={(e) => setCurrentId(e.target.value)}>
-                  <option value="">Choose your neighborhood</option>
+                  <option value="">Choose, or skip if you’re moving here</option>
                   {regions.map((r) => (
                     <optgroup key={r} label={r}>
                       {AREAS.filter((a) => a.region === r).map((a) => (

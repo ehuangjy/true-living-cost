@@ -24,6 +24,8 @@ export const DEFAULT_HOUSEHOLD: Household = {
   carRunning: 220,
   everydaySpend: 900,
   yearsStaying: 3,
+  newcomer: false,
+  nightsOutPerMonth: 0,
   valueOfTime: 30,
   countTimeAsMoney: false,
 };

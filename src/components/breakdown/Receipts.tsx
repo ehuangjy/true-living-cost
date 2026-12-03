@@ -1,6 +1,7 @@
 import { AREA_BY_ID } from '../../data/areas';
 import { CATEGORIES, CATEGORY_LABEL, type Household, type ScenarioResult } from '../../engine/types';
 import { usd } from '../../lib/format';
+import { useBaseline } from '../../lib/baselineContext';
 
 interface Props {
   results: ScenarioResult[];
@@ -11,6 +12,7 @@ interface Props {
 
 /** Every line item, as one paper receipt per place. A thin bar under each category shows its share of the total. */
 export function Receipts({ results, hh, itemized = false }: Props) {
+  const base = useBaseline();
   return (
     <ul className="receipts">
       {results.map((r) => {
@@ -20,7 +22,7 @@ export function Receipts({ results, hh, itemized = false }: Props) {
           <li key={r.scenario.id} className={`paper${r.scenario.isCurrent ? ' is-now' : ''}`}>
             <header>
               <strong title={name}>{name}</strong>
-              <span>{r.scenario.isCurrent ? 'Where you live now' : 'Per month'}</span>
+              <span>{r.scenario.isCurrent ? base.tag : 'Per month'}</span>
             </header>
             {CATEGORIES.filter((c) => r.byCategory[c] >= 1).map((c, i) => {
               const items = r.items.filter((it) => it.category === c && it.monthly >= 0.5);

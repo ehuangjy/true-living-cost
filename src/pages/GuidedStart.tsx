@@ -2,20 +2,24 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AREAS, AREA_BY_ID, UNIT_LABEL, type UnitSize } from '../data/areas';
 import { HUBS, type HubId } from '../data/hubs';
 import { PHOTOS } from '../data/photos';
+import { LIKE_LABEL, type Like } from '../data/lifestyle';
 import { calculate } from '../engine/calculate';
 import { compare } from '../engine/compare';
 import { CATEGORIES, CATEGORY_LABEL } from '../engine/types';
 import { usd } from '../lib/format';
 import {
   buildStateFromAnswers,
+  closestToWork,
   currentScenarioFrom,
   GOAL_LABEL,
   goalChecks,
   householdFrom,
   insightsFor,
   profileFrom,
+  REASON_LABEL,
   typicalRent,
   type Answers,
+  type Reason,
   type CarAnswer,
   type Goal,
   type Who,
@@ -29,7 +33,9 @@ interface Props {
   onSkip: () => void;
 }
 
-type StepId = 'goals' | 'area' | 'bedrooms' | 'rent' | 'who' | 'hub' | 'days' | 'income' | 'car' | 'saveTarget' | 'wantBedrooms' | 'maxCommute' | 'years' | 'done';
+type StepId =
+  | 'goals' | 'living' | 'reason' | 'placeType' | 'reference' | 'area' | 'bedrooms' | 'rent' | 'who' | 'hub' | 'days'
+  | 'income' | 'car' | 'likes' | 'nightsOut' | 'saveTarget' | 'wantBedrooms' | 'maxCommute' | 'years' | 'done';
 
 const WHO_LABEL: Record<Who, string> = { solo: 'Just me', partner: 'Me and a partner', roommates: 'Roommates', family: 'Family with kids' };
 const CAR_LABEL: Record<CarAnswer, string> = { yes: 'Yes', no: 'No', 'if-needed': 'Only if a place needs one' };
@@ -41,16 +47,47 @@ const INCOME_CHOICES: { label: string; value: number | null }[] = [
   { label: 'Over $250k', value: 300000 },
   { label: 'Prefer not to say', value: null },
 ];
+/** Interns think in monthly pay; stored annualized so rent share and tax use one scale. */
+const INTERN_PAY: { label: string; value: number | null }[] = [
+  { label: 'Under $3k a month', value: 2500 * 12 },
+  { label: '$3k–$5k a month', value: 4000 * 12 },
+  { label: '$5k–$8k a month', value: 6500 * 12 },
+  { label: 'Over $8k a month', value: 9000 * 12 },
+  { label: 'Prefer not to say', value: null },
+];
 const SIZES = Object.keys(UNIT_LABEL) as UnitSize[];
-const BIGGER: Record<UnitSize, UnitSize[]> = { studio: ['1br', '2br', '3br'], '1br': ['2br', '3br'], '2br': ['3br'], '3br': ['3br'] };
+const NIGHTS: { label: string; value: number }[] = [
+  { label: 'Rarely', value: 0 },
+  { label: '1–3 a month', value: 2 },
+  { label: '4–8 a month', value: 6 },
+  { label: '9 or more', value: 10 },
+];
+const NEWCOMER_STAYS: { label: string; value: number }[] = [
+  { label: 'A summer (3 months)', value: 0.25 },
+  { label: 'About 6 months', value: 0.5 },
+  { label: 'About a year', value: 1 },
+  { label: '2 years or more', value: 2 },
+];
+/** Sensible starting answers once we know why someone is coming. */
+const REASON_DEFAULTS: Record<Reason, Partial<Answers>> = {
+  internship: { bedrooms: 'room', years: 0.25, who: 'roommates' },
+  school: { bedrooms: 'room', years: 1, who: 'roommates' },
+  job: { bedrooms: 'studio', years: 2, who: 'solo' },
+  other: {},
+};
+const BIGGER: Record<UnitSize, UnitSize[]> = { room: ['studio', '1br', '2br'], studio: ['1br', '2br', '3br'], '1br': ['2br', '3br'], '2br': ['3br'], '3br': ['3br'] };
 
 function stepsFor(a: Answers): StepId[] {
   const remote = a.hub === 'REMOTE';
-  const steps: StepId[] = ['goals', 'area', 'bedrooms', 'rent', 'who', 'hub'];
+  const moving = a.living === 'moving';
+  const steps: StepId[] = ['goals', 'living'];
+  steps.push(...((moving ? ['reason', 'placeType', 'reference'] : ['area', 'bedrooms', 'rent']) as StepId[]));
+  steps.push('who', 'hub');
   if (!remote) steps.push('days');
-  steps.push('income', 'car');
+  steps.push('income', 'car', 'likes');
+  if (a.likes?.some((l) => l === 'nightlife' || l === 'dining')) steps.push('nightsOut');
   if (a.goals.includes('save')) steps.push('saveTarget');
-  if (a.goals.includes('space') && a.bedrooms !== '3br') steps.push('wantBedrooms');
+  if (!moving && a.goals.includes('space') && a.bedrooms !== '3br') steps.push('wantBedrooms');
   if (a.goals.includes('commute') && !remote) steps.push('maxCommute');
   steps.push('years', 'done');
   return steps;
@@ -58,9 +95,22 @@ function stepsFor(a: Answers): StepId[] {
 
 function question(id: StepId, a: Answers): { ask: string; help?: string } {
   const area = a.currentId ? AREA_BY_ID[a.currentId] : undefined;
+  const moving = a.living === 'moving';
   switch (id) {
     case 'goals':
       return { ask: 'Hi! I’ll help you work out what a move would really cost. What would you like a move to do for you?', help: 'Pick any that apply.' };
+    case 'living':
+      return { ask: 'Do you live in the New York area now?' };
+    case 'reason':
+      return { ask: 'Welcome! What brings you to New York?' };
+    case 'placeType':
+      return { ask: 'What kind of place are you looking for?', help: 'A room in a shared apartment is the most common choice for internships and first jobs.' };
+    case 'reference':
+      return { ask: 'Is there a neighborhood you’re already considering?', help: 'We’ll compare everything with it. If not, we’ll start from the neighborhood closest to your work.' };
+    case 'likes':
+      return { ask: 'What would you like nearby?', help: 'Pick any. We’ll favor places that have them.' };
+    case 'nightsOut':
+      return { ask: 'How many nights a month do you usually go out?', help: 'Getting home after midnight costs $3 where trains run all night, and much more where they don’t.' };
     case 'area':
       return { ask: 'Where do you live now?', help: 'We cover 22 neighborhoods. If yours isn’t listed, pick the closest one.' };
     case 'bedrooms':
@@ -71,15 +121,16 @@ function question(id: StepId, a: Answers): { ask: string; help?: string } {
         help: `If you split it, enter your household’s total. Typical for a ${UNIT_LABEL[a.bedrooms ?? '1br'].toLowerCase()} there is about ${usd(typicalRent(a.currentId ?? 'uws', a.bedrooms ?? '1br'))}.`,
       };
     case 'who':
-      return { ask: 'Who lives with you?' };
+      return { ask: moving ? 'Who will you live with?' : 'Who lives with you?' };
     case 'hub':
-      return { ask: 'Where do you work?', help: 'This sets your commute and which state taxes your pay.' };
+      return { ask: moving ? 'Where will you work or study?' : 'Where do you work?', help: 'This sets your commute and which state taxes your pay.' };
     case 'days':
       return { ask: 'How many days a week do you go in?' };
     case 'income':
-      return { ask: 'Roughly what’s your household income before tax?', help: 'We only use this to estimate state and city income tax. It stays in your browser.' };
+      if (a.reason === 'internship') return { ask: 'Roughly what will the internship pay per month, before tax?', help: 'We use it to show how much of your pay goes to rent. It stays in your browser.' };
+      return { ask: moving ? 'Roughly what will you earn this year, before tax?' : 'Roughly what’s your household income before tax?', help: 'We only use this to estimate state and city income tax. It stays in your browser.' };
     case 'car':
-      return { ask: 'Do you have a car?' };
+      return { ask: moving ? 'Will you have a car here?' : 'Do you have a car?' };
     case 'saveTarget':
       return { ask: 'How much would you like to save each month?' };
     case 'wantBedrooms':
@@ -87,9 +138,11 @@ function question(id: StepId, a: Answers): { ask: string; help?: string } {
     case 'maxCommute':
       return { ask: 'What’s the longest commute you’d accept, one way?' };
     case 'years':
-      return { ask: 'If you moved, how long would you stay?', help: 'Moving costs are spread over this time.' };
+      return moving
+        ? { ask: 'How long will you be here?', help: 'For stays under 6 months, income tax doesn’t depend on where you live, so we leave it out.' }
+        : { ask: 'If you moved, how long would you stay?', help: 'Moving costs are spread over this time.' };
     case 'done':
-      return { ask: 'Thanks, that’s everything. Here’s where you stand today, and three places that fit what you’re after.' };
+      return { ask: moving ? 'Thanks, that’s everything. Here’s your starting point, and three places that fit what you’re after.' : 'Thanks, that’s everything. Here’s where you stand today, and three places that fit what you’re after.' };
   }
 }
 
@@ -97,6 +150,18 @@ function answerText(id: StepId, a: Answers): string {
   switch (id) {
     case 'goals':
       return a.goals.map((g) => GOAL_LABEL[g]).join(', ');
+    case 'living':
+      return a.living === 'moving' ? 'No, I’m moving here' : 'Yes, I live here';
+    case 'reason':
+      return REASON_LABEL[a.reason ?? 'other'];
+    case 'placeType':
+      return UNIT_LABEL[a.bedrooms ?? 'studio'];
+    case 'reference':
+      return a.reference ? AREA_BY_ID[a.reference].name : 'Not yet';
+    case 'likes':
+      return a.likes?.length ? a.likes.map((l) => LIKE_LABEL[l]).join(', ') : 'Nothing in particular';
+    case 'nightsOut':
+      return NIGHTS.find((n) => n.value === (a.nightsOut ?? 0))?.label ?? `${a.nightsOut} a month`;
     case 'area':
       return a.currentId ? AREA_BY_ID[a.currentId].name : '';
     case 'bedrooms':
@@ -110,7 +175,7 @@ function answerText(id: StepId, a: Answers): string {
     case 'days':
       return `${a.days} day${a.days === 1 ? '' : 's'} a week`;
     case 'income':
-      return INCOME_CHOICES.find((c) => c.value === (a.income ?? null))?.label ?? usd(a.income ?? 0);
+      return (a.reason === 'internship' ? INTERN_PAY : INCOME_CHOICES).find((c) => c.value === (a.income ?? null))?.label ?? usd(a.income ?? 0);
     case 'car':
       return CAR_LABEL[a.car ?? 'no'];
     case 'saveTarget':
@@ -120,7 +185,7 @@ function answerText(id: StepId, a: Answers): string {
     case 'maxCommute':
       return a.maxCommute == null ? 'No limit' : `Up to ${a.maxCommute} minutes`;
     case 'years':
-      return `${a.years} year${a.years === 1 ? '' : 's'}`;
+      return a.living === 'moving' ? NEWCOMER_STAYS.find((x) => x.value === a.years)?.label ?? `${a.years} years` : `${a.years} year${a.years === 1 ? '' : 's'}`;
     default:
       return '';
   }
@@ -153,8 +218,12 @@ export function GuidedStart({ initial, onFinish, onSkip }: Props) {
   const revisit = (id: StepId) => setDone((d) => d.slice(0, d.indexOf(id)));
 
   const hh = householdFrom(a);
-  const knowsEnough = !!a.currentId && done.includes('hub');
-  const today = a.currentId ? calculate(currentScenarioFrom(a, hh), hh) : null;
+  const moving = a.living === 'moving';
+  // Residents' baseline is today's home; newcomers' is the place they named, or the one closest to work.
+  const autoRef = moving && !a.reference && done.includes('hub');
+  const homeId = moving ? a.reference ?? (done.includes('hub') ? closestToWork(hh) : undefined) : done.includes('area') ? a.currentId : undefined;
+  const knowsEnough = !!homeId && done.includes('hub');
+  const today = homeId ? calculate(currentScenarioFrom(moving ? { ...a, reference: homeId } : a, hh), hh) : null;
   const result = useMemo(() => (current === 'done' ? buildStateFromAnswers(a) : null), [current, a]);
 
   const regions = Array.from(new Set(AREAS.map((x) => x.region)));
@@ -228,6 +297,99 @@ export function GuidedStart({ initial, onFinish, onSkip }: Props) {
                   Continue
                 </button>
               </>
+            )}
+
+            {current === 'living' && (
+              <div className="choices">
+                <button type="button" className={`choice${a.living === 'here' ? ' on' : ''}`} onClick={() => answer('living', { living: 'here' })}>
+                  Yes, I live here
+                </button>
+                <button type="button" className={`choice${a.living === 'moving' ? ' on' : ''}`} onClick={() => answer('living', { living: 'moving', reference: a.reference ?? a.currentId })}>
+                  No, I’m moving here
+                </button>
+              </div>
+            )}
+
+            {current === 'reason' && (
+              <div className="choices">
+                {(Object.keys(REASON_LABEL) as Reason[]).map((r) => (
+                  <button key={r} type="button" className={`choice${a.reason === r ? ' on' : ''}`} onClick={() => answer('reason', { reason: r, ...REASON_DEFAULTS[r] })}>
+                    {REASON_LABEL[r]}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {current === 'placeType' && (
+              <div className="choices">
+                {SIZES.map((s) => (
+                  <button key={s} type="button" className={`choice${a.bedrooms === s ? ' on' : ''}`} onClick={() => answer('placeType', { bedrooms: s })}>
+                    {UNIT_LABEL[s]}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {current === 'reference' && (
+              <form
+                className="inline-form"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (a.reference) answer('reference', {});
+                }}
+              >
+                <label className="sr-only" htmlFor="gs-ref">Neighborhood you’re considering</label>
+                <select id="gs-ref" value={a.reference ?? ''} onChange={(e) => setA((p) => ({ ...p, reference: e.target.value || null }))}>
+                  <option value="">Choose a neighborhood</option>
+                  {regions.map((r) => (
+                    <optgroup key={r} label={r}>
+                      {AREAS.filter((x) => x.region === r).map((x) => (
+                        <option key={x.id} value={x.id}>{x.name}</option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+                <button type="submit" className="btn-primary" disabled={!a.reference}>
+                  Continue
+                </button>
+                <button type="button" className="choice" onClick={() => answer('reference', { reference: null })}>
+                  Not yet
+                </button>
+              </form>
+            )}
+
+            {current === 'likes' && (
+              <>
+                <div className="choices">
+                  {(Object.keys(LIKE_LABEL) as Like[]).map((l) => {
+                    const on = !!a.likes?.includes(l);
+                    return (
+                      <button
+                        key={l}
+                        type="button"
+                        className={`choice${on ? ' on' : ''}`}
+                        aria-pressed={on}
+                        onClick={() => setA((p) => ({ ...p, likes: on ? (p.likes ?? []).filter((x) => x !== l) : [...(p.likes ?? []), l] }))}
+                      >
+                        {LIKE_LABEL[l]}
+                      </button>
+                    );
+                  })}
+                </div>
+                <button type="button" className="btn-primary" onClick={() => answer('likes', { likes: a.likes ?? [] })}>
+                  {a.likes?.length ? 'Continue' : 'Skip'}
+                </button>
+              </>
+            )}
+
+            {current === 'nightsOut' && (
+              <div className="choices">
+                {NIGHTS.map((n) => (
+                  <button key={n.label} type="button" className={`choice${done.includes('nightsOut') && a.nightsOut === n.value ? ' on' : ''}`} onClick={() => answer('nightsOut', { nightsOut: n.value })}>
+                    {n.label}
+                  </button>
+                ))}
+              </div>
             )}
 
             {current === 'area' && (
@@ -320,7 +482,7 @@ export function GuidedStart({ initial, onFinish, onSkip }: Props) {
 
             {current === 'income' && (
               <div className="choices">
-                {INCOME_CHOICES.map((c) => (
+                {(a.reason === 'internship' && moving ? INTERN_PAY : INCOME_CHOICES).map((c) => (
                   <button key={c.label} type="button" className={`choice${done.includes('income') && a.income === c.value ? ' on' : ''}`} onClick={() => answer('income', { income: c.value })}>
                     {c.label}
                   </button>
@@ -374,7 +536,17 @@ export function GuidedStart({ initial, onFinish, onSkip }: Props) {
               </div>
             )}
 
-            {current === 'years' && (
+            {current === 'years' && moving && (
+              <div className="choices">
+                {NEWCOMER_STAYS.map((y) => (
+                  <button key={y.value} type="button" className={`choice${a.years === y.value ? ' on' : ''}`} onClick={() => answer('years', { years: y.value })}>
+                    {y.label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {current === 'years' && !moving && (
               <div className="choices">
                 {[1, 2, 3, 5].map((y) => (
                   <button key={y} type="button" className={`choice${a.years === y ? ' on' : ''}`} onClick={() => answer('years', { years: y })}>
@@ -401,7 +573,7 @@ export function GuidedStart({ initial, onFinish, onSkip }: Props) {
         </section>
 
         <aside className="picture" aria-labelledby="picture-title">
-          <h2 id="picture-title">Your picture today</h2>
+          <h2 id="picture-title">{moving ? 'Your starting point' : 'Your picture today'}</h2>
           {a.goals.length > 0 && done.includes('goals') && (
             <ul className="goal-chips" aria-label="Your goals">
               {a.goals.map((g) => (
@@ -410,28 +582,37 @@ export function GuidedStart({ initial, onFinish, onSkip }: Props) {
             </ul>
           )}
 
-          {!a.currentId || !done.includes('area') ? (
+          {!homeId ? (
             <div className="picture-empty">
               <div className="img-fallback" aria-hidden="true" />
-              <p>As you answer, we’ll build a picture of what you spend today, including the costs that don’t show up in your rent.</p>
+              <p>
+                {moving
+                  ? 'As you answer, we’ll build a picture of what living here would really cost, including the costs that don’t show up in the rent.'
+                  : 'As you answer, we’ll build a picture of what you spend today, including the costs that don’t show up in your rent.'}
+              </p>
             </div>
           ) : (
             <>
               <div className="picture-home">
-                {PHOTOS[a.currentId] ? <img src={PHOTOS[a.currentId].src} alt={PHOTOS[a.currentId].alt} /> : <div className="img-fallback" aria-hidden="true" />}
+                {PHOTOS[homeId] ? <img src={PHOTOS[homeId].src} alt={PHOTOS[homeId].alt} /> : <div className="img-fallback" aria-hidden="true" />}
                 <div>
-                  <strong>{AREA_BY_ID[a.currentId].name}</strong>
+                  <strong>{AREA_BY_ID[homeId].name}</strong>
                   <span>
-                    {done.includes('bedrooms') ? UNIT_LABEL[a.bedrooms ?? '1br'] : AREA_BY_ID[a.currentId].region}
-                    {done.includes('rent') ? ` · rent ${usd(today?.inputs.rent ?? 0)}${a.rent == null ? ' (estimate)' : ''}` : ''}
+                    {moving
+                      ? `${UNIT_LABEL[a.bedrooms ?? 'studio']} · typical rent ${usd(today?.inputs.rent ?? 0)}`
+                      : `${done.includes('bedrooms') ? UNIT_LABEL[a.bedrooms ?? '1br'] : AREA_BY_ID[homeId].region}${done.includes('rent') ? ` · rent ${usd(today?.inputs.rent ?? 0)}${a.rent == null ? ' (estimate)' : ''}` : ''}`}
                   </span>
+                  {autoRef && <small className="picture-auto">Closest to your work. You can change it later.</small>}
                 </div>
               </div>
 
               {knowsEnough && today ? (
                 <>
                   <div className="picture-total">
-                    <span>True monthly cost today{current !== 'done' ? ', so far' : ''}</span>
+                    <span>
+                      {moving ? 'True monthly cost here' : 'True monthly cost today'}
+                      {current !== 'done' ? ', so far' : ''}
+                    </span>
                     <strong>{usd(today.monthly)}</strong>
                   </div>
                   {result && today && (
@@ -473,7 +654,7 @@ export function GuidedStart({ initial, onFinish, onSkip }: Props) {
                   </ul>
                   {done.includes('income') && (
                     <ul className="insights">
-                      {insightsFor(today, hh, { incomeGiven: a.income != null }).map((line) => (
+                      {insightsFor(today, hh, { incomeGiven: a.income != null, mode: moving ? 'newcomer' : 'resident' }).map((line) => (
                         <li key={line}>{line}</li>
                       ))}
                     </ul>

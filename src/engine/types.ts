@@ -20,7 +20,12 @@ export interface Household {
   carRunning: number;
   /** Groceries, household goods, dining — monthly, at NYC-average prices. */
   everydaySpend: number;
+  /** How long you'd stay; fractions allowed (0.25 = a 3-month summer). */
   yearsStaying: number;
+  /** Moving to the area: every option, the starting point included, carries moving costs. */
+  newcomer?: boolean;
+  /** Nights out a month: a trip into Midtown and the trip home after midnight. */
+  nightsOutPerMonth?: number;
   valueOfTime: number;
   countTimeAsMoney: boolean;
 }

@@ -1,0 +1,99 @@
+/* Neighborhood pages. Layout concept: a listing detail page. A full-bleed photo header with the
+   key facts, then bands for your month there, getting around, what it's like to live there, and
+   where it ranks among all 22 neighborhoods for you. */
+
+/* Clickable cards elsewhere */
+.place-open { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+.place-open img { transition: transform 0.35s ease; }
+.place-open:hover img { transform: scale(1.04); }
+.place-media, .sug-media { overflow: hidden; }
+.place-name { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.place-name:hover { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
+.place-foot .muted-ghost { color: var(--ink-2); font-weight: 500; }
+.intro-places li { position: relative; }
+.intro-open { position: absolute; inset: 0; z-index: 1; border: 0; background: none; cursor: pointer; border-radius: 16px; }
+.intro-places li:hover { border-color: var(--brand); }
+
+/* Header */
+.hood-hero { position: relative; display: flex; overflow: hidden; color: #ffffff; background: #0b2430; }
+.hood-img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+.hood-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6, 22, 30, 0.25) 0%, rgba(6, 22, 30, 0.35) 40%, rgba(6, 22, 30, 0.85) 100%); }
+.hood-hero-inner { position: relative; min-height: 440px; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 10px; padding-block: 24px 36px; }
+.hood-back { margin-bottom: auto; display: inline-flex; align-items: center; gap: 6px; border: 0; background: rgba(255, 255, 255, 0.92); color: #0f1b20; font-weight: 600; padding: 8px 14px; border-radius: 999px; cursor: pointer; }
+.hood-region { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #86cde2; }
+.hood-hero h1 { font-size: clamp(2.4rem, 5vw, 3.6rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.02; text-shadow: 0 2px 20px rgba(0, 0, 0, 0.3); }
+.hood-blurb { font-size: 1.12rem; max-width: 60ch; color: rgba(255, 255, 255, 0.92); }
+.hood-chips { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.hood-chips li { display: inline-flex; align-items: center; gap: 6px; background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.28); backdrop-filter: blur(6px); padding: 6px 12px; border-radius: 999px; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.hood-actions { margin-top: 8px; }
+.hood-tag { display: inline-block; background: rgba(255, 255, 255, 0.92); color: #094a5e; font-weight: 700; padding: 9px 16px; border-radius: 10px; }
+.btn-light:disabled { opacity: 0.6; cursor: default; }
+
+/* Your month here */
+.hood-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+.hood-month .skyline .legend { margin-bottom: 16px; }
+.hood-month .towers { justify-content: flex-start; gap: 56px; }
+.hood-figure { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 12px; margin: -6px 0 22px; }
+.hood-figure strong { font-family: var(--font-display); font-size: 2.6rem; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.hood-figure > span { color: var(--ink-2); }
+.hood-figure em { font-style: normal; }
+.hood-grid .why { margin-top: 66px; }
+.hood-grid .why li { grid-template-columns: 26px 1fr; }
+.hood-grid .why-icon { width: 26px; height: 26px; border-radius: 8px; font-size: 0.7rem; }
+
+/* Getting around */
+.hood-move { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 32px; align-items: center; }
+.hood-move .clocks { grid-template-columns: repeat(auto-fit, minmax(190px, 230px)); }
+.hood-facts { margin: 0; display: flex; flex-direction: column; gap: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; }
+.hood-facts dt { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.hood-facts dd { margin: 2px 0 0; font-weight: 600; }
+.hood-facts small { display: block; font-weight: 500; color: var(--ink-2); }
+
+/* Living here */
+.hood-life { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: start; }
+.meters { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.meters li { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--line); }
+.meters li.is-liked { border-color: var(--brand); background: var(--brand-soft); }
+.meter-label { display: flex; flex-direction: column; font-weight: 600; }
+.meter-label small { font-size: 0.75rem; font-weight: 600; color: var(--brand); }
+.meter-dots { display: flex; gap: 6px; }
+.meter-dots i { width: 14px; height: 14px; border-radius: 50%; background: var(--line); }
+.meter-dots i.on { background: var(--brand); }
+.hood-scales { display: flex; flex-direction: column; gap: 28px; }
+.scale-label { font-weight: 700; display: block; margin-bottom: 10px; }
+.scale-track { position: relative; height: 12px; border-radius: 999px; background: linear-gradient(90deg, var(--good-soft), var(--surface-2) 50%, var(--bad-soft)); border: 1px solid var(--line); }
+.scale-avg { position: absolute; top: -5px; bottom: -5px; width: 2px; background: var(--line-strong); transform: translateX(-1px); }
+.scale-mark { position: absolute; top: 50%; width: 22px; height: 22px; border-radius: 50%; background: var(--brand); border: 3px solid var(--surface); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2); transform: translate(-50%, -50%); }
+.scale-ends { display: flex; justify-content: space-between; margin-top: 8px; font-size: 0.76rem; color: var(--muted); }
+.hood-scales p { margin-top: 6px; font-size: 0.92rem; color: var(--ink-2); }
+
+/* How it ranks */
+.ranks { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 34px; }
+.rank { display: flex; align-items: baseline; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 20px; }
+.rank strong { font-family: var(--font-display); font-size: 2rem; font-weight: 800; letter-spacing: -0.03em; color: var(--brand); }
+.rank span { color: var(--ink-2); font-size: 0.95rem; }
+.strip { margin: 0; padding: 56px 12px 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+.strip-track { position: relative; height: 30px; margin-inline: 14px; border-bottom: 2px solid var(--line-strong); }
+.strip-dot { position: absolute; bottom: -9px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: var(--line-strong); border: 2px solid var(--surface); padding: 0; cursor: pointer; transition: transform 0.15s; }
+.strip-dot:hover { transform: scale(1.35); background: var(--muted); }
+.strip-dot.is-base { background: var(--surface); border: 3px solid var(--ink-2); width: 20px; height: 20px; margin-left: -10px; bottom: -11px; }
+.strip-dot.is-this { background: var(--brand); width: 24px; height: 24px; margin-left: -12px; bottom: -13px; z-index: 2; cursor: default; }
+.strip-label { position: absolute; bottom: 24px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; font-size: 0.82rem; font-weight: 600; white-space: nowrap; }
+.strip-label b { font-variant-numeric: tabular-nums; }
+.strip-label.is-this { color: var(--brand); }
+.strip-label.is-base { bottom: auto; top: 42px; color: var(--ink-2); }
+.strip-axis { display: flex; justify-content: space-between; margin-top: 52px; font-size: 0.78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* Closing band */
+.hood-cta { display: flex; gap: 12px; flex-wrap: wrap; }
+.ghost-light { background: transparent; color: #ffffff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6); }
+.ghost-light:hover { background: rgba(255, 255, 255, 0.12); }
+
+@media (prefers-reduced-motion: reduce) {
+  .place-open img, .strip-dot { transition: none; }
+  .place-open:hover img { transform: none; }
+}
+@media (max-width: 1000px) {
+  .hood-grid, .hood-move, .hood-life { grid-template-columns: 1fr; }
+  .hood-grid .why { margin-top: 0; }
+}

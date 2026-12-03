@@ -14,6 +14,7 @@ interface Props {
   comparedIds: string[];
   canAdd: boolean;
   onAdd: (areaId: string) => void;
+  onOpen: (areaId: string) => void;
   icon?: ReactNode;
 }
 
@@ -27,7 +28,7 @@ function safetyWord(i: number) {
 }
 
 /** "Places like yours that cost less": every preset area, filtered to a similar commute and safety level. */
-export function SuggestionRow({ current, hh, profile, comparedIds, canAdd, onAdd, icon }: Props) {
+export function SuggestionRow({ current, hh, profile, comparedIds, canAdd, onAdd, onOpen, icon }: Props) {
   const remote = hh.workHub === 'REMOTE';
   const curCommute = current.inputs.commuteMinutes;
   const curCrime = current.inputs.crimeIndex;
@@ -82,11 +83,17 @@ export function SuggestionRow({ current, hh, profile, comparedIds, canAdd, onAdd
             return (
               <li key={s.areaId} className="sug-card">
                 <div className="sug-media">
-                  {photo ? <img src={photo.src} alt={photo.alt} loading="lazy" decoding="async" /> : <div className="img-fallback" aria-hidden="true" />}
+                  <button type="button" className="place-open" onClick={() => onOpen(s.areaId)} aria-label={`See ${area.name}`}>
+                    {photo ? <img src={photo.src} alt={photo.alt} loading="lazy" decoding="async" /> : <div className="img-fallback" aria-hidden="true" />}
+                  </button>
                   <span className="place-tag">{area.region}</span>
                 </div>
                 <div className="sug-body">
-                  <h3>{area.name}</h3>
+                  <h3>
+                    <button type="button" className="place-name" onClick={() => onOpen(s.areaId)}>
+                      {area.name}
+                    </button>
+                  </h3>
                   <p className="verdict-pill v-saves">
                     <span aria-hidden="true">▼</span>Saves {usd(s.deltaMonthly)}/mo
                   </p>

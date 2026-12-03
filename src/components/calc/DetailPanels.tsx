@@ -3,6 +3,7 @@ import { PHOTOS } from '../../data/photos';
 import type { Comparison } from '../../engine/compare';
 import { CATEGORIES, CATEGORY_LABEL, type ScenarioResult } from '../../engine/types';
 import { usd, usdSigned } from '../../lib/format';
+import { useBaseline } from '../../lib/baselineContext';
 
 /* The detailed views behind "See the full breakdown". */
 
@@ -19,12 +20,13 @@ const SHORT_CATEGORY: Record<(typeof CATEGORIES)[number], string> = {
 
 /** Per option: which cost categories go up or down versus today, as bars either side of zero. */
 export function ChangesPanel({ comparisons }: { comparisons: Comparison[] }) {
+  const base = useBaseline();
   if (comparisons.length === 0) return <p className="empty">Add a place to see what changes.</p>;
   const max = Math.max(1, ...comparisons.flatMap((c) => CATEGORIES.map((k) => Math.abs(c.categoryDelta[k]))));
   return (
     <>
       <p className="panel-lede">
-        How each place differs from where you live now, per month. Bars to the left are <span className="good">savings</span>, bars to the right are{' '}
+        How each place differs from {base.phrase}, per month. Bars to the left are <span className="good">savings</span>, bars to the right are{' '}
         <span className="bad">extra costs</span>.
       </p>
       <div className="change-grid">

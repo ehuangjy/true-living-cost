@@ -12,6 +12,7 @@ import './styles/site.css'
 import './styles/calc.css'
 import './styles/start.css'
 import './styles/breakdown.css'
+import './styles/hood.css'
 import App from './App.tsx'
 
 createRoot(document.getElementById('root')!).render(

@@ -4,6 +4,7 @@ import type { Comparison } from '../../engine/compare';
 import { CATEGORIES, CATEGORY_LABEL, type Category, type ScenarioResult } from '../../engine/types';
 import { usd } from '../../lib/format';
 import { squaresFor, SQUARE_DOLLARS } from '../../lib/waffle';
+import { useBaseline } from '../../lib/baselineContext';
 
 interface Props {
   results: ScenarioResult[];
@@ -13,6 +14,7 @@ interface Props {
 /** Each place as a tower of $50 squares, stacked by category: cheaper places are visibly shorter. */
 export function CostSkyline({ results, comparisons }: Props) {
   const [hover, setHover] = useState<{ id: string; cat: Category } | null>(null);
+  const base = useBaseline();
 
   return (
     <figure className="skyline" aria-label={`Monthly cost of each place, one square per ${usd(SQUARE_DOLLARS)}`}>
@@ -63,7 +65,7 @@ export function CostSkyline({ results, comparisons }: Props) {
                 <strong title={AREA_BY_ID[r.scenario.areaId].name}>{AREA_BY_ID[r.scenario.areaId].name}</strong>
                 <span>
                   {usd(r.monthly)}
-                  {r.scenario.isCurrent ? <small> now</small> : c && c.verdict !== 'wash' ? <em className={c.deltaMonthly < 0 ? 'good' : 'bad'}> {c.deltaMonthly < 0 ? `−${usd(c.deltaMonthly)}` : `+${usd(c.deltaMonthly)}`}</em> : null}
+                  {r.scenario.isCurrent ? <small> {base.short}</small> : c && c.verdict !== 'wash' ? <em className={c.deltaMonthly < 0 ? 'good' : 'bad'}> {c.deltaMonthly < 0 ? `−${usd(c.deltaMonthly)}` : `+${usd(c.deltaMonthly)}`}</em> : null}
                 </span>
               </div>
             </div>

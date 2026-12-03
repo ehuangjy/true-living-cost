@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AREA_BY_ID } from '../data/areas';
 import { CATEGORIES, CATEGORY_LABEL, type Category, type ScenarioResult } from '../engine/types';
 import { compactUsd, usd } from '../lib/format';
+import { useBaseline } from '../lib/baselineContext';
 
 
 interface Props {
@@ -17,6 +18,7 @@ interface Hover {
 
 export function BreakdownChart({ results }: Props) {
   const [hover, setHover] = useState<Hover | null>(null);
+  const base = useBaseline();
   const max = Math.max(...results.map((r) => CATEGORIES.reduce((s, c) => s + Math.max(0, r.byCategory[c]), 0)));
   const ticks = niceTicks(max);
   const scaleMax = ticks[ticks.length - 1];
@@ -46,7 +48,7 @@ export function BreakdownChart({ results }: Props) {
             <div className="bar-row" key={r.scenario.id}>
               <div className="bar-label">
                 <span>{AREA_BY_ID[r.scenario.areaId].name}</span>
-                {r.scenario.isCurrent && <small>now</small>}
+                {r.scenario.isCurrent && <small>{base.short}</small>}
               </div>
               <div className="bar-track">
                 <div className="bar" style={{ width: `${(total / scaleMax) * 100}%` }}>

@@ -1,5 +1,6 @@
 import { AREA_BY_ID } from '../../data/areas';
 import type { ScenarioResult } from '../../engine/types';
+import { useBaseline } from '../../lib/baselineContext';
 
 interface Props {
   results: ScenarioResult[];
@@ -11,6 +12,7 @@ const C = 2 * Math.PI * R;
 /** One clock face per place: the one-way commute fills that share of an hour. */
 export function CommuteClocks({ results }: Props) {
   const current = results.find((r) => r.scenario.isCurrent);
+  const base = useBaseline();
   return (
     <ul className="clocks">
       {results.map((r) => {
@@ -59,7 +61,7 @@ export function CommuteClocks({ results }: Props) {
             <strong title={name}>{name}</strong>
             <span className="clock-hours">
               {Math.round(hours)} hr a month
-              {r.scenario.isCurrent ? <small> now</small> : Math.abs(diff) >= 1 ? <em className={diff < 0 ? 'good' : 'bad'}> {diff < 0 ? '−' : '+'}{Math.round(Math.abs(diff))} hr</em> : null}
+              {r.scenario.isCurrent ? <small> {base.short}</small> : Math.abs(diff) >= 1 ? <em className={diff < 0 ? 'good' : 'bad'}> {diff < 0 ? '−' : '+'}{Math.round(Math.abs(diff))} hr</em> : null}
             </span>
             <span className="clock-days">≈ {Math.round((hours * 12) / 24)} days a year</span>
           </li>

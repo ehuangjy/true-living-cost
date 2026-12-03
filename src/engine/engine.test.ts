@@ -105,3 +105,33 @@ describe('per-place car', () => {
     expect(withCar.byCategory.transport - noCar.byCategory.transport).toBeCloseTo(hh.carPayment + hh.carRunning + withCar.inputs.carInsurance + withCar.inputs.parking);
   });
 });
+
+describe('newcomers, short stays, rooms and nights out', () => {
+  it('leaves income tax out of stays under 6 months', () => {
+    const summer = { ...hh, yearsStaying: 0.25 };
+    const r = calculate(scen('uws', true), summer);
+    expect(r.byCategory.taxes).toBe(0);
+    expect(calculate(scen('uws', true), hh).byCategory.taxes).toBeGreaterThan(0);
+  });
+  it('charges newcomers moving costs at every option, so they cancel out', () => {
+    const nc = { ...hh, newcomer: true, yearsStaying: 0.25 };
+    const ref = calculate(scen('uws', true), nc);
+    const alt = calculate(scen('jc'), nc);
+    expect(ref.oneTimeTotal).toBe(400);
+    expect(alt.oneTimeTotal).toBe(400);
+    expect(calculate(scen('uws', true), hh).oneTimeTotal).toBe(0); // a resident's current home has none
+  });
+  it('prices a room at half a 1BR with a share of the utilities', () => {
+    const room = resolveInputs(scen('astoria'), { ...hh, unitSize: 'room' });
+    const one = resolveInputs(scen('astoria'), hh);
+    expect(room.rent).toBe(Math.round((one.rent * 0.5) / 5) * 5);
+    expect(room.utilities).toBeLessThan(one.utilities);
+  });
+  it('counts the late trip home: cheap where trains run all night, a rideshare where they don’t', () => {
+    const out = { ...hh, nightsOutPerMonth: 4 };
+    const line = (id: string) => calculate(scen(id), out).items.find((i) => i.label.startsWith('Nights out'))!.monthly;
+    expect(line('wburg')).toBeCloseTo(4 * (3 + 3));
+    expect(line('montclair')).toBeGreaterThan(4 * 75);
+    expect(calculate(scen('wburg'), hh).items.some((i) => i.label.startsWith('Nights out'))).toBe(false);
+  });
+});

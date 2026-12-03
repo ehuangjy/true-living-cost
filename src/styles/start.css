@@ -91,3 +91,4 @@
   .chat-head, .chat-log, .chat-input { padding-left: 16px; padding-right: 16px; }
   .bubble { max-width: 100%; }
 }
+.picture-auto { display: block; margin-top: 2px; font-size: 0.78rem; color: var(--brand); font-weight: 600; }

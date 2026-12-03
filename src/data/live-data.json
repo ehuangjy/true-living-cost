@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-01T00:15:12.215Z",
+  "generatedAt": "2026-12-03T04:43:32.577Z",
   "sources": {
     "rent": {
       "name": "Zillow Observed Rent Index (ZORI), by ZIP",
       "url": "https://files.zillowstatic.com/research/public_csvs/zori/Zip_zori_uc_sfrcondomfr_sm_month.csv",
       "asOf": "2026-10-31",
-      "fetchedAt": "2026-12-01T00:15:12.215Z",
+      "fetchedAt": "2026-12-03T04:43:32.577Z",
       "ok": true
     },
     "crime": {
@@ -13,7 +13,8 @@
       "url": "https://data.cityofnewyork.us/d/5uac-w243",
       "asOf": "2026-09-30",
       "fetchedAt": "2026-12-01T00:15:12.215Z",
-      "ok": true
+      "ok": false,
+      "error": "Error: HTTP 503 for https://data.cityofnewyork.us/resource/5uac-w243.json?%24select=count%28*%29+as+n&%24where=law_cat_cd%3D%27FELONY%27+AND+within_circle%28lat_lon%2C+40.7081%2C+-73.9571%2C+1000%29"
     }
   },
   "areas": {

@@ -1,24 +1,24 @@
 {
-  "generatedAt": "2026-12-15T06:43:46.560Z",
+  "generatedAt": "2026-12-21T19:03:16.754Z",
   "sources": {
     "rent": {
       "name": "Zillow Observed Rent Index (ZORI), by ZIP",
       "url": "https://files.zillowstatic.com/research/public_csvs/zori/Zip_zori_uc_sfrcondomfr_sm_month.csv",
-      "asOf": "2026-10-31",
-      "fetchedAt": "2026-12-15T06:43:46.560Z",
+      "asOf": "2026-11-30",
+      "fetchedAt": "2026-12-21T19:03:16.754Z",
       "ok": true
     },
     "crime": {
       "name": "NYPD Complaint Data, current year to date (NYC Open Data)",
       "url": "https://data.cityofnewyork.us/d/5uac-w243",
       "asOf": "2026-09-30",
-      "fetchedAt": "2026-12-15T06:43:46.560Z",
+      "fetchedAt": "2026-12-21T19:03:16.754Z",
       "ok": true
     }
   },
   "areas": {
     "ues": {
-      "zori": 4411,
+      "zori": 4386,
       "zoriYoY": 0.08,
       "zipsUsed": [
         "10021",
@@ -30,8 +30,8 @@
       "felonies1km": 1189
     },
     "uws": {
-      "zori": 4762,
-      "zoriYoY": 0.062,
+      "zori": 4727,
+      "zoriYoY": 0.069,
       "zipsUsed": [
         "10023",
         "10024",
@@ -40,8 +40,8 @@
       "felonies1km": 986
     },
     "midtown": {
-      "zori": 4874,
-      "zoriYoY": 0.051,
+      "zori": 4870,
+      "zoriYoY": 0.059,
       "zipsUsed": [
         "10019",
         "10036",
@@ -50,8 +50,8 @@
       "felonies1km": 2762
     },
     "fidi": {
-      "zori": 4785,
-      "zoriYoY": 0.062,
+      "zori": 4758,
+      "zoriYoY": 0.06,
       "zipsUsed": [
         "10004",
         "10005",
@@ -61,8 +61,8 @@
       "felonies1km": 983
     },
     "wburg": {
-      "zori": 5159,
-      "zoriYoY": 0.058,
+      "zori": 5126,
+      "zoriYoY": 0.081,
       "zipsUsed": [
         "11211",
         "11249"
@@ -70,8 +70,8 @@
       "felonies1km": 986
     },
     "pslope": {
-      "zori": 4272,
-      "zoriYoY": 0.059,
+      "zori": 4253,
+      "zoriYoY": 0.065,
       "zipsUsed": [
         "11215",
         "11217"
@@ -79,8 +79,8 @@
       "felonies1km": 530
     },
     "bushwick": {
-      "zori": 3624,
-      "zoriYoY": 0.07,
+      "zori": 3575,
+      "zoriYoY": 0.074,
       "zipsUsed": [
         "11237",
         "11221"
@@ -88,16 +88,16 @@
       "felonies1km": 1406
     },
     "bayridge": {
-      "zori": 2899,
-      "zoriYoY": 0.048,
+      "zori": 2798,
+      "zoriYoY": 0.063,
       "zipsUsed": [
         "11209"
       ],
       "felonies1km": 448
     },
     "astoria": {
-      "zori": 3278,
-      "zoriYoY": 0.048,
+      "zori": 3239,
+      "zoriYoY": 0.053,
       "zipsUsed": [
         "11102",
         "11103",
@@ -107,8 +107,8 @@
       "felonies1km": 754
     },
     "lic": {
-      "zori": 4358,
-      "zoriYoY": 0.04,
+      "zori": 4363,
+      "zoriYoY": 0.052,
       "zipsUsed": [
         "11101",
         "11109"
@@ -116,16 +116,16 @@
       "felonies1km": 727
     },
     "jheights": {
-      "zori": 2558,
-      "zoriYoY": 0.052,
+      "zori": 2484,
+      "zoriYoY": 0.055,
       "zipsUsed": [
         "11372"
       ],
       "felonies1km": 1119
     },
     "flushing": {
-      "zori": 2705,
-      "zoriYoY": 0.028,
+      "zori": 2706,
+      "zoriYoY": 0.066,
       "zipsUsed": [
         "11354",
         "11355"
@@ -133,8 +133,8 @@
       "felonies1km": 991
     },
     "riverdale": {
-      "zori": 2952,
-      "zoriYoY": 0.039,
+      "zori": 2929,
+      "zoriYoY": 0.04,
       "zipsUsed": [
         "10463",
         "10471"
@@ -142,61 +142,61 @@
       "felonies1km": 218
     },
     "stgeorge": {
-      "zori": 2843,
-      "zoriYoY": 0.058,
+      "zori": 2872,
+      "zoriYoY": 0.069,
       "zipsUsed": [
         "10301"
       ],
       "felonies1km": 446
     },
     "jc": {
-      "zori": 4372,
-      "zoriYoY": 0.041,
+      "zori": 4048,
+      "zoriYoY": 0.039,
       "zipsUsed": [
         "07302",
-        "07310",
-        "07311"
+        "07310"
       ]
     },
     "hoboken": {
-      "zori": 3992,
-      "zoriYoY": 0.037,
+      "zori": 4007,
+      "zoriYoY": 0.043,
       "zipsUsed": [
         "07030"
       ]
     },
     "newark": {
-      "zori": 2409,
-      "zoriYoY": -0.012,
+      "zori": 2349,
+      "zoriYoY": -0.019,
       "zipsUsed": [
         "07102",
         "07105"
       ]
     },
     "weehawken": {
-      "zori": 3901,
-      "zoriYoY": 0.03,
+      "zori": 3907,
+      "zoriYoY": 0.025,
       "zipsUsed": [
         "07086"
       ]
     },
     "fortlee": {
-      "zori": 3695,
-      "zoriYoY": 0.023,
+      "zori": 3347,
+      "zoriYoY": 0.028,
       "zipsUsed": [
         "07024"
       ]
     },
     "montclair": {
-      "zori": 3129,
-      "zoriYoY": 0.026,
+      "zori": 2939,
+      "zoriYoY": 0.053,
       "zipsUsed": [
-        "07042"
+        "07042",
+        "07043"
       ]
     },
     "yonkers": {
-      "zori": 2688,
-      "zoriYoY": 0.064,
+      "zori": 2664,
+      "zoriYoY": 0.098,
       "zipsUsed": [
         "10701",
         "10704",
@@ -204,8 +204,8 @@
       ]
     },
     "newro": {
-      "zori": 2897,
-      "zoriYoY": 0.051,
+      "zori": 2937,
+      "zoriYoY": 0.059,
       "zipsUsed": [
         "10801",
         "10805"
